@@ -1,0 +1,45 @@
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+*service-account*.json
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+*.tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CDK
+cdk.out/
+cdk.context.json
+
+# SO e editores
+.DS_Store
+.idea/
+.vscode/
+
+# Node / TypeScript
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.npm/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
