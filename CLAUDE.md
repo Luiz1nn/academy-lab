@@ -19,7 +19,7 @@ Public repo of TypeScript exercises from the Anthropic Academy courses. One fold
 
 ## PreToolUse hook
 
-`.claude/hooks/block-force-push.sh` runs before every Bash call and exits 2 on `git push` with `--force`, `--force-with-lease`, `--force-if-includes`, `-f` or a `+refspec`. It matches the command text, so even a quoted `git push --force` in a commit message is blocked.
+A PreToolUse hook blocks forced pushes; it matches command text, so a commit message quoting one is blocked too.
 
 ## PostToolUse hook
 

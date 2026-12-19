@@ -16,6 +16,8 @@ for (const cmd of [
 	"git push origin +main",
 	"git -C /tmp/repo push --force",
 	"pnpm test && git push origin main -f",
+	"git push --mirror",
+	"git push \\\n--force origin main",
 ]) {
 	test(`blocks: ${cmd}`, () => assert.equal(run(cmd), 2));
 }
