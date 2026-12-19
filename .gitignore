@@ -1,4 +1,4 @@
-# Segredos e variáveis locais
+# Secrets and local variables
 .env
 .env.*
 !.env.example
@@ -28,7 +28,7 @@ override.tf.json
 cdk.out/
 cdk.context.json
 
-# SO e editores
+# OS and editors
 .DS_Store
 .idea/
 .vscode/

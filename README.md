@@ -1,30 +1,30 @@
 # academy-lab
 
-Exercícios em TypeScript dos cursos da [Anthropic Academy](https://anthropic.skilljar.com/), feitos em público enquanto estudo.
+TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com/) courses, done in public while I study.
 
-## Cursos
+## Courses
 
-| # | Curso | Pasta | Status |
-|---|-------|-------|--------|
-| 1 | Claude Code in Action | `01-claude-code-in-action/` | em andamento |
+| # | Course | Folder | Status |
+|---|--------|--------|--------|
+| 1 | Claude Code in Action | `01-claude-code-in-action/` | in progress |
 
-As notas de cada curso ficam em [`NOTAS.md`](NOTAS.md).
+Notes for each course live in [`NOTES.md`](NOTES.md).
 
-## Segurança
+## Security
 
-Este repo é público, então nenhum segredo entra no Git:
+This repo is public, so no secret goes into Git:
 
-- Variáveis locais ficam em `.env` (ignorado). Só o `.env.example` é versionado.
-- IDs de conta e projeto de AWS e GCP entram como variáveis (`*.tfvars` é ignorado). O state do Terraform fica em backend remoto.
-- Um hook [pre-commit](https://pre-commit.com/) roda o [gitleaks](https://github.com/gitleaks/gitleaks) antes de cada commit, e o CI roda de novo em cada push.
-- O GitHub secret scanning com push protection fica ligado.
+- Local variables live in `.env` (ignored). Only `.env.example` is committed.
+- AWS and GCP account and project IDs are passed as variables (`*.tfvars` is ignored). Terraform state lives in a remote backend.
+- A [pre-commit](https://pre-commit.com/) hook runs [gitleaks](https://github.com/gitleaks/gitleaks) before every commit, and CI runs it again on every push.
+- GitHub secret scanning with push protection is on.
 
-Para preparar o ambiente:
+To set up the environment:
 
 ```bash
-pipx install pre-commit   # ou: brew install pre-commit
+pipx install pre-commit   # or: brew install pre-commit
 pre-commit install
-cp .env.example .env      # preencha localmente
+cp .env.example .env      # fill in locally
 ```
 
-Se uma chave vazar, revogue na hora. Reescrever o histórico não basta, porque a chave já ficou pública.
+If a key leaks, revoke it right away. Rewriting history is not enough, because the key was already public.

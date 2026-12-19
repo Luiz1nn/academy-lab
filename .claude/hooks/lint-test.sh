@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse (Edit|Write): biome + node:test no arquivo .ts editado. Falha => exit 2 + stderr.
+# PostToolUse (Edit|Write): runs biome and node:test on the edited .ts file. On failure: stderr + exit 2.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 file=$(jq -r '.tool_input.file_path // empty')
 case "$file" in
@@ -7,7 +7,7 @@ case "$file" in
   *.ts|*.tsx) ;;
   *) exit 0 ;;
 esac
-[ -x node_modules/.bin/biome ] || { echo "lint-test: biome não instalado (pnpm install)" >&2; exit 0; }
+[ -x node_modules/.bin/biome ] || { echo "lint-test: biome is not installed (run pnpm install)" >&2; exit 0; }
 
 out=""; fail=0
 o=$(pnpm exec biome check --no-errors-on-unmatched "$file" 2>&1) || { fail=1; out+="== biome ==\n$o\n"; }

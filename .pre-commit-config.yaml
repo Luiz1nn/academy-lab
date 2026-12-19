@@ -1,5 +1,5 @@
-# pre-commit install  -> roda em cada commit
-# pre-commit run --all-files  -> roda no repo inteiro
+# pre-commit install  -> runs on every commit
+# pre-commit run --all-files  -> runs on the whole repo
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
