@@ -9,7 +9,7 @@
 		"packageManager": {
 			"name": "pnpm",
 			"version": "12.30.1",
-			"onFail": "warn"
+			"onFail": "download"
 		}
 	},
 	"packageManager": "pnpm@12.30.1",
