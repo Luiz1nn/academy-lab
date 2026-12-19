@@ -32,4 +32,4 @@ The exercise was a TypeScript project where Claude Code checks its own work, plu
 2. Node removes types without checking them, so type errors pass. `tsc` reports them.
 3. In `structured_output`, not `result`. Check that `is_error` is false and that `structured_output` exists, because it is absent when Claude refuses.
 4. It skips `CLAUDE.md`, settings, hooks and skills, so the run is much cheaper (about 40 times here). It needs an API key and bills API credits instead of the plan.
-5. A Stop hook decides whether the goal is met by reading the transcript, so only evidence that appears there counts. A vague condition cannot be confirmed, and a literal one (`npm test`) is not met by a different command (`pnpm test`) that passed.
+5. An evaluator decides whether the goal is met by reading the transcript, so only evidence that appears there counts. A vague condition cannot be confirmed, and a literal one (`npm test`) is not met by a different command (`pnpm test`) that passed.
