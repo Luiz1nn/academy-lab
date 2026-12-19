@@ -1,4 +1,4 @@
-// Runs scripts/triage.sh against a fake `claude` on PATH: no network and no cost.
+// Runs scripts/triage.sh against a fake `claude` on PATH: no network, no cost, no real key.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,10 +23,14 @@ const issues: { number: number }[] = JSON.parse(
 
 const dir = mkdtempSync(join(tmpdir(), "triage-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
-// The fake claude records its arguments and prints the canned response.
+// The fake claude records its arguments and the key it received, then prints the canned response.
 writeFileSync(
 	join(dir, "claude"),
-	`#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${dir}/args"\ncat "${dir}/response"\n`,
+	`#!/usr/bin/env bash
+printf '%s\\n' "$@" > "${dir}/args"
+printf '%s' "$ANTHROPIC_API_KEY" > "${dir}/key"
+cat "${dir}/response"
+`,
 );
 chmodSync(join(dir, "claude"), 0o755);
 
@@ -36,31 +40,51 @@ const item = (number: number) => ({
 	priority: "high",
 	summary: `Issue ${number}`,
 });
+const allItems = () => issues.map((issue) => item(issue.number));
+const valid = { is_error: false, structured_output: { triage: allItems() } };
 
-function triage(response: object) {
+// Defaults keep the real .env and the real key out of every run.
+function triage(response: object, env: Record<string, string> = {}) {
 	writeFileSync(join(dir, "response"), JSON.stringify(response));
 	return spawnSync(join(root, "scripts/triage.sh"), {
 		encoding: "utf8",
-		env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+		env: {
+			...process.env,
+			PATH: `${dir}:${process.env.PATH}`,
+			ANTHROPIC_API_KEY: "sk-test",
+			ENV_FILE: join(dir, "missing.env"),
+			...env,
+		},
 	});
 }
 
 test("valid output has exactly 10 validated items", () => {
-	const run = triage({
-		is_error: false,
-		total_cost_usd: 0.01,
-		structured_output: { triage: issues.map((issue) => item(issue.number)) },
-	});
+	const run = triage({ ...valid, total_cost_usd: 0.01 });
 	assert.equal(run.status, 0, run.stderr);
 	assert.equal(JSON.parse(run.stdout).length, 10);
 });
 
-test("claude is called with the schema, the budget cap and no tools", () => {
+test("claude is called with --bare, the schema, the budget cap and no tools", () => {
+	triage(valid);
 	const args = readFileSync(join(dir, "args"), "utf8").split("\n");
+	assert.ok(args.includes("--bare"));
 	assert.ok(args.includes("--json-schema"));
 	assert.equal(args[args.indexOf("--max-budget-usd") + 1], "0.50");
 	assert.equal(args[args.indexOf("--tools") + 1], "");
-	assert.ok(!args.includes("--bare"));
+});
+
+test("reads the key from the env file when the variable is not set", () => {
+	const envFile = join(dir, "test.env");
+	writeFileSync(envFile, 'OTHER=1\nANTHROPIC_API_KEY="sk-from-file"\n');
+	const run = triage(valid, { ANTHROPIC_API_KEY: "", ENV_FILE: envFile });
+	assert.equal(run.status, 0, run.stderr);
+	assert.equal(readFileSync(join(dir, "key"), "utf8"), "sk-from-file");
+});
+
+test("fails with a clear message when there is no key", () => {
+	const run = triage(valid, { ANTHROPIC_API_KEY: "" });
+	assert.equal(run.status, 1);
+	assert.match(run.stderr, /ANTHROPIC_API_KEY/);
 });
 
 test("fails when claude reports is_error", () => {
@@ -76,16 +100,14 @@ test("fails when structured_output is missing", () => {
 });
 
 test("fails when the item count is wrong", () => {
-	const run = triage({
-		structured_output: { triage: issues.slice(1).map((i) => item(i.number)) },
-	});
+	const run = triage({ structured_output: { triage: allItems().slice(1) } });
 	assert.equal(run.status, 1);
 	assert.match(run.stderr, /expected 10 items, got 9/);
 });
 
 test("fails on an invalid label", () => {
-	const items = issues.map((issue) => item(issue.number));
-	items[0] = { ...items[0], label: "urgent" } as ReturnType<typeof item>;
+	const items = allItems();
+	items[0] = { ...items[0], label: "urgent" };
 	const run = triage({ structured_output: { triage: items } });
 	assert.equal(run.status, 1);
 	assert.match(run.stderr, /invalid label/);

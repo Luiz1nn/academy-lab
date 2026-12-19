@@ -54,5 +54,7 @@ for (const item of items) {
 	}
 }
 
-console.error(`triage: ok, cost $${result.total_cost_usd ?? "unknown"}`);
+console.error(
+	`triage: ok, cost $${result.total_cost_usd?.toFixed(4) ?? "unknown"}`,
+);
 console.log(JSON.stringify(items, null, 2));
