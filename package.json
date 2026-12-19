@@ -3,6 +3,7 @@
 	"version": "1.0.0",
 	"scripts": {
 		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
 		"test": "node --test"
 	},
 	"devEngines": {

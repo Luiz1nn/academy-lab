@@ -1,20 +1,35 @@
 #!/usr/bin/env bash
-# PostToolUse (Edit|Write): runs biome and node:test on the edited .ts file. On failure: stderr + exit 2.
+# PostToolUse (Edit|Write): runs biome, a typecheck and node:test on an edited .ts file.
+# On failure it prints to stderr and exits 2, which sends the output back to Claude.
+# Tests: only the sibling <name>.test.ts runs (fast); other tests that import the file run via `pnpm test`.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
-file=$(jq -r '.tool_input.file_path // empty')
+
+# Fail loudly for .ts files: exit 0 here would look like a green run.
+need() { [ -x "$1" ] || command -v "$1" >/dev/null || { echo "lint-test: $1 is missing, so nothing was checked (run pnpm install)" >&2; exit 2; }; }
+
+input=$(cat)
+file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
+if [ -z "$file" ] && ! command -v jq >/dev/null; then
+  echo "lint-test: jq is missing, so nothing was checked (brew install jq)" >&2; exit 2
+fi
 case "$file" in
   */node_modules/*|*/dist/*|*/.claude/*) exit 0 ;;
   *.ts|*.tsx) ;;
   *) exit 0 ;;
 esac
-[ -x node_modules/.bin/biome ] || { echo "lint-test: biome is not installed (run pnpm install)" >&2; exit 0; }
+need node_modules/.bin/biome
+need node_modules/.bin/tsc
 
 out=""; fail=0
-o=$(pnpm exec biome check --no-errors-on-unmatched "$file" 2>&1) || { fail=1; out+="== biome ==\n$o\n"; }
+run() { # run <label> <cmd...>: keep the output only when the command fails
+  local label=$1 o; shift
+  o=$("$@" 2>&1) || { fail=1; out+="== $label ==\n$o\n"; }
+}
+
+run biome node_modules/.bin/biome check --no-errors-on-unmatched "$file"
+run tsc node_modules/.bin/tsc --noEmit
 
 case "$file" in *.test.ts) t="$file" ;; *) t="${file%.*}.test.ts" ;; esac
-if [ -f "$t" ]; then
-  o=$(node --test "$t" 2>&1) || { fail=1; out+="== node --test $t ==\n$o\n"; }
-fi
+[ -f "$t" ] && run "node --test $t" node --test --test-reporter=spec "$t"
 
-if [ "$fail" = 1 ]; then printf '%b' "$out" | tail -n 40 >&2; exit 2; fi
+if [ "$fail" = 1 ]; then printf '%b' "$out" | tail -n 60 >&2; exit 2; fi
