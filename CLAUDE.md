@@ -17,6 +17,10 @@ Public repo of TypeScript exercises from the Anthropic Academy courses. One fold
 - `erasableSyntaxOnly` is on: no `enum`, `namespace` or constructor parameter properties, because Node only strips types.
 - Biome covers `*.ts`, `*.tsx` and `*.json`, not Markdown.
 
+## PreToolUse hook
+
+A PreToolUse hook blocks forced pushes; it matches command text, so a commit message quoting one is blocked too.
+
 ## PostToolUse hook
 
 `.claude/hooks/lint-test.sh` runs after every Edit or Write on a `.ts` or `.tsx` file: `biome check`, `tsc --noEmit` and the sibling test.

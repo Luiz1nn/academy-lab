@@ -4,7 +4,7 @@
 	"scripts": {
 		"lint": "biome check .",
 		"typecheck": "tsc --noEmit",
-		"test": "node --test"
+		"test": "node --test \"**/*.test.ts\" \".claude/hooks/*.test.ts\""
 	},
 	"devEngines": {
 		"packageManager": {
