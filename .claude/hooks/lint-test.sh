@@ -7,11 +7,11 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 # Fail loudly for .ts files: exit 0 here would look like a green run.
 need() { [ -x "$1" ] || command -v "$1" >/dev/null || { echo "lint-test: $1 is missing, so nothing was checked (run pnpm install)" >&2; exit 2; }; }
 
-input=$(cat)
-file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
-if [ -z "$file" ] && ! command -v jq >/dev/null; then
-  echo "lint-test: jq is missing, so nothing was checked (brew install jq)" >&2; exit 2
-fi
+need node
+# Node parses the hook JSON, so there is no jq dependency.
+file=$(node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).tool_input?.file_path ?? ""' 2>/dev/null) || {
+  echo "lint-test: could not read the hook input, so nothing was checked" >&2; exit 2
+}
 case "$file" in
   */node_modules/*|*/dist/*|*/.claude/*) exit 0 ;;
   *.ts|*.tsx) ;;
