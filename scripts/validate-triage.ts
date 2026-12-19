@@ -12,9 +12,12 @@ function fail(message: string): never {
 }
 
 const issuesPath = process.argv[2] ?? fail("missing issues file argument");
-const issues: { number: number }[] = JSON.parse(
-	readFileSync(issuesPath, "utf8"),
-);
+let issues: { number: number }[];
+try {
+	issues = JSON.parse(readFileSync(issuesPath, "utf8"));
+} catch (error) {
+	fail(`cannot read issues file ${issuesPath}: ${(error as Error).message}`);
+}
 
 let result: {
 	is_error?: boolean;

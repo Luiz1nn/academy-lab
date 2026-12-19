@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
 	chmodSync,
+	mkdirSync,
 	mkdtempSync,
 	readFileSync,
 	rmSync,
@@ -44,10 +45,16 @@ const allItems = () => issues.map((issue) => item(issue.number));
 const valid = { is_error: false, structured_output: { triage: allItems() } };
 
 // Defaults keep the real .env and the real key out of every run.
-function triage(response: object, env: Record<string, string> = {}) {
+function triage(
+	response: object,
+	env: Record<string, string> = {},
+	args: string[] = [],
+	cwd?: string,
+) {
 	writeFileSync(join(dir, "response"), JSON.stringify(response));
-	return spawnSync(join(root, "scripts/triage.sh"), {
+	return spawnSync(join(root, "scripts/triage.sh"), args, {
 		encoding: "utf8",
+		cwd,
 		env: {
 			...process.env,
 			PATH: `${dir}:${process.env.PATH}`,
@@ -65,7 +72,8 @@ test("valid output has exactly 10 validated items", () => {
 });
 
 test("claude is called with --bare, the schema, the budget cap and no tools", () => {
-	triage(valid);
+	const run = triage(valid);
+	assert.equal(run.status, 0, run.stderr);
 	const args = readFileSync(join(dir, "args"), "utf8").split("\n");
 	assert.ok(args.includes("--bare"));
 	assert.ok(args.includes("--json-schema"));
@@ -111,4 +119,20 @@ test("fails on an invalid label", () => {
 	const run = triage({ structured_output: { triage: items } });
 	assert.equal(run.status, 1);
 	assert.match(run.stderr, /invalid label/);
+});
+
+test("resolves a relative issues path from the caller's directory", () => {
+	const sub = join(dir, "sub");
+	mkdirSync(sub, { recursive: true });
+	writeFileSync(join(sub, "my.json"), JSON.stringify(issues));
+	const run = triage(valid, {}, ["my.json"], sub);
+	assert.equal(run.status, 0, run.stderr);
+	assert.equal(JSON.parse(run.stdout).length, 10);
+});
+
+test("fails with a clear message when the issues file is invalid", () => {
+	writeFileSync(join(dir, "bad.json"), "not json");
+	const run = triage(valid, {}, [join(dir, "bad.json")]);
+	assert.equal(run.status, 1);
+	assert.match(run.stderr, /cannot read issues file/);
 });

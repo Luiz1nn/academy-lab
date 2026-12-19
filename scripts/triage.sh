@@ -7,9 +7,12 @@
 # API key (ANTHROPIC_API_KEY, from the environment or from .env) against API credits.
 # The issues go through stdin so Claude needs no tool or permission to read them.
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
-issues=${1:-01-claude-code-in-action/fixtures/issues.json}
+# Resolve the argument against the caller's directory before moving to the repo root.
+issues=""
+if [ $# -gt 0 ]; then issues=$(node -p 'require("path").resolve(process.argv[1])' "$1"); fi
+cd "$(dirname "$0")/.."
+issues=${issues:-01-claude-code-in-action/fixtures/issues.json}
 env_file=${ENV_FILE:-.env}
 
 if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -f "$env_file" ]; then
