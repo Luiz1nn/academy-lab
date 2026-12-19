@@ -2,7 +2,7 @@
 	"name": "academy-lab",
 	"version": "1.0.0",
 	"scripts": {
-		"lint": "biome check .",
+		"lint": "biome check --error-on-warnings .",
 		"typecheck": "tsc --noEmit",
 		"test": "node --test \"**/*.test.ts\" \".claude/hooks/*.test.ts\""
 	},
