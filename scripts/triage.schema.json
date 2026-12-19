@@ -1,0 +1,21 @@
+{
+	"type": "object",
+	"properties": {
+		"triage": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"number": { "type": "integer" },
+					"label": { "enum": ["bug", "feature", "question", "docs"] },
+					"priority": { "enum": ["low", "medium", "high"] },
+					"summary": { "type": "string" }
+				},
+				"required": ["number", "label", "priority", "summary"],
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": ["triage"],
+	"additionalProperties": false
+}
