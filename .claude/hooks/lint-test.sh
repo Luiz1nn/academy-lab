@@ -26,7 +26,7 @@ run() { # run <label> <cmd...>: keep the output only when the command fails
   o=$("$@" 2>&1) || { fail=1; out+="== $label =="$'\n'"$o"$'\n'; }
 }
 
-run biome node_modules/.bin/biome check --no-errors-on-unmatched "$file"
+run biome node_modules/.bin/biome check --error-on-warnings --no-errors-on-unmatched "$file"
 run tsc node_modules/.bin/tsc --noEmit
 
 case "$file" in *.test.ts) t="$file" ;; *) t="${file%.*}.test.ts" ;; esac
