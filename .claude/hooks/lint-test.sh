@@ -23,7 +23,7 @@ need node_modules/.bin/tsc
 out=""; fail=0
 run() { # run <label> <cmd...>: keep the output only when the command fails
   local label=$1 o; shift
-  o=$("$@" 2>&1) || { fail=1; out+="== $label ==\n$o\n"; }
+  o=$("$@" 2>&1) || { fail=1; out+="== $label =="$'\n'"$o"$'\n'; }
 }
 
 run biome node_modules/.bin/biome check --no-errors-on-unmatched "$file"
@@ -32,4 +32,4 @@ run tsc node_modules/.bin/tsc --noEmit
 case "$file" in *.test.ts) t="$file" ;; *) t="${file%.*}.test.ts" ;; esac
 [ -f "$t" ] && run "node --test $t" node --test --test-reporter=spec "$t"
 
-if [ "$fail" = 1 ]; then printf '%b' "$out" | tail -n 60 >&2; exit 2; fi
+if [ "$fail" = 1 ]; then printf '%s\n' "$out" | tail -n 60 >&2; exit 2; fi
