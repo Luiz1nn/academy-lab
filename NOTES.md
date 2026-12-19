@@ -1,0 +1,35 @@
+# Notes
+
+Summary of each course (up to 1 page) and review questions.
+
+## Course 1: Claude Code in Action
+
+### Summary
+
+The exercise was a TypeScript project where Claude Code checks its own work, plus a script that calls Claude from the command line.
+
+- **PostToolUse hook** (`.claude/hooks/lint-test.sh`): runs after every Edit or Write on a `.ts` file. It runs `biome check`, `tsc --noEmit` and the sibling `<name>.test.ts`. On failure it prints to stderr and exits 2, which sends the output back to Claude so it fixes the cause. The edit is already on disk, so the hook cannot undo it or stop a session from ending with failing tests. That would need a `Stop` hook.
+- **Type checking is not optional.** Node only strips types, so `node --test` accepts a type error. `tsc --noEmit` catches it, and `erasableSyntaxOnly` rejects syntax Node cannot run (such as `enum`).
+- **A skipped check must not look green.** If a tool is missing, the hook exits 2 with a message. Exit 0 would hide the problem.
+- **`CLAUDE.md`** holds only what Claude cannot find by itself: pnpm, no `enum`, the sibling test rule. Commands and style already live in `package.json` and `biome.json`. It has 25 lines.
+- **`claude -p` in a script** (`scripts/triage.sh`): issues go in through stdin, `--json-schema` forces valid JSON and `--tools ""` gives Claude no tools. The validated result is in `structured_output`, not in `result`. Check `is_error` and that `structured_output` exists before using it. `--max-budget-usd` caps the cost.
+- **`--bare`** skips `CLAUDE.md`, settings, hooks and skills. One triage run dropped from about US$ 0.35 to US$ 0.009. The catch: it ignores the logged-in session and bills `ANTHROPIC_API_KEY` against API credits.
+- **Plan and API are billed separately.** A Claude subscription does not include API credits. Without credits, the API returns `credit balance is too low`.
+- **Testing without cost:** a fake `claude` on `PATH` lets the whole script run offline, including its failure cases.
+- **Steering long sessions** (the current lesson): plan mode to agree on a plan before any edit, `/compact` with an instruction to say what to keep, rewind to go back to an earlier point, `/goal` to keep working until a condition holds, and worktrees to run parallel work in isolated checkouts. `/goal` is judged from the transcript, so the condition must be something the transcript can show: here, a goal that named `npm test` stayed unmet while only `pnpm test` had passed.
+
+### Review questions
+
+1. Why does a `PostToolUse` hook use exit code 2, and what can it not do?
+2. If `node --test` already runs TypeScript, why does the hook also run `tsc --noEmit`?
+3. In the JSON from `claude -p --output-format json --json-schema`, where is the validated data, and what do you check before using it?
+4. What does `--bare` change, what does it save, and what does it cost you?
+5. Why must a `/goal` condition be something the transcript can verify?
+
+### Answers
+
+1. Exit 2 sends stderr back to Claude as feedback. The tool already ran, so it cannot undo the edit or block the end of a session.
+2. Node removes types without checking them, so type errors pass. `tsc` reports them.
+3. In `structured_output`, not `result`. Check that `is_error` is false and that `structured_output` exists, because it is absent when Claude refuses.
+4. It skips `CLAUDE.md`, settings, hooks and skills, so the run is much cheaper (about 40 times here). It needs an API key and bills API credits instead of the plan.
+5. An evaluator decides whether the goal is met by reading the transcript, so only evidence that appears there counts. A vague condition cannot be confirmed, and a literal one (`npm test`) is not met by a different command (`pnpm test`) that passed.

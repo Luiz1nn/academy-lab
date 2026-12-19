@@ -1,0 +1,24 @@
+{
+	"name": "academy-lab",
+	"version": "1.0.0",
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.30.1",
+			"onFail": "download"
+		}
+	},
+	"packageManager": "pnpm@12.30.1",
+	"type": "module",
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.1.2"
+	},
+	"private": true
+}

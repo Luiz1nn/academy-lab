@@ -1,0 +1,52 @@
+[
+	{
+		"number": 1,
+		"title": "App crashes on startup with a null pointer",
+		"body": "Launching the CLI on a fresh install throws TypeError: cannot read properties of null."
+	},
+	{
+		"number": 2,
+		"title": "Add dark mode to the dashboard",
+		"body": "It would be great to have a dark theme that follows the system setting."
+	},
+	{
+		"number": 3,
+		"title": "How do I configure a custom API base URL?",
+		"body": "I could not find the option in the README. Is it an env var or a flag?"
+	},
+	{
+		"number": 4,
+		"title": "README links to a page that no longer exists",
+		"body": "The link in the Setup section returns 404."
+	},
+	{
+		"number": 5,
+		"title": "Data loss when two tabs save at the same time",
+		"body": "Saving from two tabs overwrites the newer changes. This lost a day of work for me."
+	},
+	{
+		"number": 6,
+		"title": "Export results as CSV",
+		"body": "Please add a CSV export next to the existing JSON export."
+	},
+	{
+		"number": 7,
+		"title": "Typo in the contributing guide",
+		"body": "'recieve' should be 'receive' in CONTRIBUTING.md."
+	},
+	{
+		"number": 8,
+		"title": "Does this support Node 18?",
+		"body": "The docs only mention Node 24. Will older versions work?"
+	},
+	{
+		"number": 9,
+		"title": "Login fails for passwords containing a plus sign",
+		"body": "The plus sign is stripped before the request is sent, so those users cannot sign in."
+	},
+	{
+		"number": 10,
+		"title": "Support keyboard shortcuts in the editor",
+		"body": "Ctrl+S to save and Ctrl+Z to undo would speed things up."
+	}
+]
