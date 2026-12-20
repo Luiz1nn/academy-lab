@@ -22,6 +22,9 @@ const run = (
 		ahead = false,
 		gates = 0,
 		input = '{"stop_hook_active":false}',
+		// The session started elsewhere and entered this checkout: CLAUDE_PROJECT_DIR is another directory,
+		// and only the input's cwd (here a subdirectory) points into the checkout.
+		elsewhere = false,
 	},
 ) => {
 	const dir = mkdtempSync(join(tmpdir(), "stop-gates-"));
@@ -46,10 +49,18 @@ const run = (
 		{ mode: 0o755 },
 	);
 	if (dirty) writeFileSync(join(dir, "sum.ts"), "");
+	let projectDir = dir;
+	if (elsewhere) {
+		projectDir = mkdtempSync(join(tmpdir(), "stop-gates-start-"));
+		t.after(() => rmSync(projectDir, { recursive: true }));
+		const cwd = join(dir, "sub");
+		mkdirSync(cwd);
+		input = JSON.stringify({ ...JSON.parse(input), cwd });
+	}
 	const { status, stdout, stderr } = spawnSync(hook, {
 		input,
 		encoding: "utf8",
-		env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+		env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
 	});
 	return { status, stdout, stderr, ran: existsSync(join(dir, ".claude/ran")) };
 };
@@ -76,6 +87,12 @@ test("allows when the gates are green", (t) => {
 	const output = JSON.parse(r.stdout);
 	assert.equal(output.decision, undefined);
 	assert.equal(output.systemMessage, "stop-gates: gates green");
+});
+
+test("runs the gates in the checkout of the input's cwd, not in CLAUDE_PROJECT_DIR", (t) => {
+	const r = run(t, { elsewhere: true, gates: 1 });
+	assert.equal(r.ran, true);
+	assert.equal(JSON.parse(r.stdout).decision, "block");
 });
 
 test("skips the gates silently when there are no changes", (t) => {
