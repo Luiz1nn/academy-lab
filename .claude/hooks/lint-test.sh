@@ -2,7 +2,6 @@
 # PostToolUse (Edit|Write): runs biome, a typecheck and node:test on an edited .ts file.
 # On failure it prints to stderr and exits 2, which sends the output back to Claude.
 # Tests: only the sibling <name>.test.ts runs (fast); other tests that import the file run via `pnpm test`.
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
 # Fail loudly for .ts files: exit 0 here would look like a green run.
 need() { [ -x "$1" ] || command -v "$1" >/dev/null || { echo "lint-test: $1 is missing, so nothing was checked (run pnpm install)" >&2; exit 2; }; }
@@ -12,10 +11,19 @@ need node
 file=$(node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).tool_input?.file_path ?? ""' 2>/dev/null) || {
   echo "lint-test: could not read the hook input, so nothing was checked" >&2; exit 2
 }
-case "$file" in
-  */node_modules/*|*/dist/*|*/.claude/*) exit 0 ;;
-  *.ts|*.tsx) ;;
-  *) exit 0 ;;
+case "$file" in *.ts|*.tsx) ;; *) exit 0 ;; esac
+
+# Check the file in its own checkout. CLAUDE_PROJECT_DIR stays where the session started, even when the file is
+# in a worktree (EnterWorktree, a subagent with isolation: worktree, or a direct edit under .claude/worktrees/).
+dir=$(dirname "$file")
+if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
+  rel=$(git -C "$dir" rev-parse --show-prefix)$(basename "$file") # --show-prefix sidesteps symlinked paths (/var vs /private/var)
+else
+  root=${CLAUDE_PROJECT_DIR:-.}; rel=$file
+fi
+cd "$root" || { echo "lint-test: cannot cd to $root, so nothing was checked" >&2; exit 2; }
+case "$rel" in
+  node_modules/*|*/node_modules/*|dist/*|*/dist/*|.claude/*) exit 0 ;;
 esac
 need node_modules/.bin/biome
 need node_modules/.bin/tsc
