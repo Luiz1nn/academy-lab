@@ -14,10 +14,15 @@ test("divide divides two numbers", () => {
 	assert.equal(divide(1, 4), 0.25);
 });
 
-test("divide by zero follows IEEE 754", () => {
-	assert.equal(divide(1, 0), Number.POSITIVE_INFINITY);
-	assert.equal(divide(-1, 0), Number.NEGATIVE_INFINITY);
-	assert.ok(Number.isNaN(divide(0, 0)));
+test("divide by zero throws a RangeError", () => {
+	const zeroDivisor = {
+		name: "RangeError",
+		message: /divisor must not be zero/,
+	};
+	assert.throws(() => divide(1, 0), zeroDivisor);
+	assert.throws(() => divide(-1, 0), zeroDivisor);
+	assert.throws(() => divide(0, 0), zeroDivisor);
+	assert.throws(() => divide(1, -0), zeroDivisor);
 });
 
 test("a negative operand with zero gives -0", () => {
