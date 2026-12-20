@@ -8,6 +8,7 @@ Public repo of TypeScript exercises from the Anthropic Academy courses. One fold
 - Use pnpm, never npm, and never create `package-lock.json`.
 - The repo is public: never commit secrets. Local values go in `.env` (ignored); only `.env.example` is versioned.
 - Before a commit, `pnpm test`, `pnpm run lint` and `pnpm run typecheck` must exit 0.
+- A Stop hook runs the gates when a turn ends with uncommitted or unmerged changes; fix red gates, never weaken a test.
 - Do not rewrite history that is already on `origin`.
 
 ## Conventions
