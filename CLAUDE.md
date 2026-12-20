@@ -20,7 +20,7 @@ Public repo of TypeScript exercises from the Anthropic Academy courses. One fold
 
 ## Hooks
 
-The hooks and `verify` come from the `academy-gates` plugin (`plugins/academy-gates/`); test changes with `claude --plugin-dir plugins/academy-gates`. A PreToolUse hook blocks forced pushes; it matches command text, so a commit message quoting one is blocked too.
+The hooks and `verify` are the `academy-gates` plugin's source (`plugins/academy-gates/`), run through `.claude/settings.json` and a `.claude/skills/verify` symlink. Never add `--plugin-dir` or install the plugin here: every hook would run twice. A PreToolUse hook blocks forced pushes; it matches command text, so a commit message quoting one is blocked too.
 
 The PostToolUse `lint-test.sh` runs after every Edit or Write on a `.ts` or `.tsx` file: `biome check`, `tsc --noEmit` and the sibling test.
 
