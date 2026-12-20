@@ -27,3 +27,7 @@ A PreToolUse hook blocks forced pushes; it matches command text, so a commit mes
 
 - On failure it exits 2 and the output comes back to you. Fix the cause before moving on; the edit is already on disk.
 - It only runs the sibling `<name>.test.ts`. A test in another file that imports the edited file is not run, so run `pnpm test` before committing.
+
+## Stop hook
+
+`.claude/hooks/stop-gates.sh` runs the verify skill's `check.sh` when a turn ends with uncommitted changes. Red gates block once and the output comes back to you; if they are still red after that, the turn ends and the user gets a warning.

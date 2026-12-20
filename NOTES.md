@@ -8,7 +8,8 @@ Summary of each course (up to 1 page) and review questions.
 
 The exercise was a TypeScript project where Claude Code checks its own work, plus a script that calls Claude from the command line.
 
-- **PostToolUse hook** (`.claude/hooks/lint-test.sh`): runs after every Edit or Write on a `.ts` file. It runs `biome check`, `tsc --noEmit` and the sibling `<name>.test.ts`. On failure it prints to stderr and exits 2, which sends the output back to Claude so it fixes the cause. The edit is already on disk, so the hook cannot undo it or stop a session from ending with failing tests. That would need a `Stop` hook.
+- **PostToolUse hook** (`.claude/hooks/lint-test.sh`): runs after every Edit or Write on a `.ts` file. It runs `biome check`, `tsc --noEmit` and the sibling `<name>.test.ts`. On failure it prints to stderr and exits 2, which sends the output back to Claude so it fixes the cause. The edit is already on disk, so the hook cannot undo it or stop a session from ending with failing tests. That is the job of the `Stop` hook.
+- **Stop hook** (`.claude/hooks/stop-gates.sh`): runs the three gates before Claude ends a turn, and skips them when `git status --porcelain` is empty. Red gates exit 2 (exit 1 would not block). When `stop_hook_active` is already `true` it warns the user instead of blocking again, because some requests cannot go green and insisting invites weakened tests.
 - **Type checking is not optional.** Node only strips types, so `node --test` accepts a type error. `tsc --noEmit` catches it, and `erasableSyntaxOnly` rejects syntax Node cannot run (such as `enum`).
 - **A skipped check must not look green.** If a tool is missing, the hook exits 2 with a message. Exit 0 would hide the problem.
 - **`CLAUDE.md`** holds only what Claude cannot find by itself: pnpm, no `enum`, the sibling test rule. Commands and style already live in `package.json` and `biome.json`. It has 25 lines.
