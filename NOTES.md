@@ -18,7 +18,9 @@ The exercise was a TypeScript project where Claude Code checks its own work, plu
 - **`--bare`** skips `CLAUDE.md`, settings, hooks and skills. One triage run dropped from about US$ 0.35 to US$ 0.009. The catch: it ignores the logged-in session and bills `ANTHROPIC_API_KEY` against API credits.
 - **Plan and API are billed separately.** A Claude subscription does not include API credits. Without credits, the API returns `credit balance is too low`.
 - **Testing without cost:** a fake `claude` on `PATH` lets the whole script run offline, including its failure cases.
-- **Steering long sessions** (the current lesson): plan mode to agree on a plan before any edit, `/compact` with an instruction to say what to keep, rewind to go back to an earlier point, `/goal` to keep working until a condition holds, and worktrees to run parallel work in isolated checkouts. `/goal` is judged from the transcript, so the condition must be something the transcript can show: here, a goal that named `npm test` stayed unmet while only `pnpm test` had passed.
+- **Steering long sessions**: plan mode to agree on a plan before any edit, `/compact` with an instruction to say what to keep, rewind to go back to an earlier point, `/goal` to keep working until a condition holds, and worktrees to run parallel work in isolated checkouts. `/goal` is judged from the transcript, so the condition must be something the transcript can show: here, a goal that named `npm test` stayed unmet while only `pnpm test` had passed.
+- **Scheduled tasks and headless** (the current lesson): start with a cloud scheduled task, use `claude -p` when a script must drive the run, and the Agent SDK when the agent is part of a product. A cloud run starts from a fresh clone of the default branch and pushes to a `claude/` branch.
+- **A fresh clone has no `node_modules`**, so `lint-test` and `stop-gates` would fail in the cloud. A `SessionStart` hook in `.claude/settings.json` runs `pnpm install --frozen-lockfile` when `CLAUDE_CODE_REMOTE` is `true`, and does nothing locally. The environment's setup script is for tools the VM lacks, not for project dependencies.
 
 ### Review questions
 
