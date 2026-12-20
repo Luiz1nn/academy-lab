@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 
 issues=01-claude-code-in-action/fixtures/issues.json
 out=dist/labels.json
+mkdir -p dist # ignored by Git, so a fresh clone does not have it
 rm -f "$out" # a file from an earlier run must not pass the check below
 
 # Prints one field of a claude JSON result read from stdin, or fails with the error that claude reported.

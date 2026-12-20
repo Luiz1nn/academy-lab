@@ -41,8 +41,11 @@ function twoStep(
 	for (const name of ["scripts/two-step.sh", "scripts/api-key.sh", fixture]) {
 		cpSync(join(root, name), path(name));
 	}
-	mkdirSync(path("dist"));
-	if (stale) writeFileSync(path("dist/labels.json"), JSON.stringify(labels));
+	// No dist/ by default, as in a fresh clone: it is in .gitignore.
+	if (stale) {
+		mkdirSync(path("dist"));
+		writeFileSync(path("dist/labels.json"), JSON.stringify(labels));
+	}
 	writeFileSync(path("response1"), JSON.stringify(plan));
 	writeFileSync(path("response2"), JSON.stringify(execute));
 	if (file) writeFileSync(path("labels"), JSON.stringify(file));
