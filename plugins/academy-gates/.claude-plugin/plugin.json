@@ -1,0 +1,5 @@
+{
+	"name": "academy-gates",
+	"description": "Commit gates for a pnpm TypeScript repo: lint and test on every edit, test, lint and typecheck before a turn ends, a force-push block and the /academy-gates:verify skill.",
+	"author": { "name": "Luiz1nn" }
+}

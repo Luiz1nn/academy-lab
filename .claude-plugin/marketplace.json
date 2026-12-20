@@ -1,0 +1,11 @@
+{
+	"name": "academy-lab",
+	"owner": { "name": "Luiz1nn" },
+	"plugins": [
+		{
+			"name": "academy-gates",
+			"source": "./plugins/academy-gates",
+			"description": "Commit gates for a pnpm TypeScript repo."
+		}
+	]
+}
