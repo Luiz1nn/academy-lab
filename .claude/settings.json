@@ -8,9 +8,9 @@
 			"Bash(bash ./scripts/triage.sh *)"
 		],
 		"allow": [
-			"Bash(pnpm test)",
-			"Bash(pnpm run lint)",
-			"Bash(pnpm run typecheck)",
+			"Bash(pnpm test *)",
+			"Bash(pnpm run lint *)",
+			"Bash(pnpm run typecheck *)",
 			"Skill(verify)"
 		]
 	},
