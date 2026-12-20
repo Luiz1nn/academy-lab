@@ -21,7 +21,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "[ \"$CLAUDE_CODE_REMOTE\" != true ] || { cd \"$CLAUDE_PROJECT_DIR\" && pnpm install --frozen-lockfile; }"
+						"command": "[ \"$CLAUDE_CODE_REMOTE\" != true ] || { cd \"$CLAUDE_PROJECT_DIR\" && pnpm install --frozen-lockfile --reporter=silent; }"
 					}
 				]
 			}
