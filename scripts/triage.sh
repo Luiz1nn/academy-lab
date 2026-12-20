@@ -6,6 +6,7 @@
 # about $0.35 to $0.009. The price is that --bare ignores the logged-in session and bills the
 # API key (ANTHROPIC_API_KEY, from the environment or from .env) against API credits.
 # The issues go through stdin so Claude needs no tool or permission to read them.
+# Cost guard: the ask rule in .claude/settings.json only matches the command text (a wrapper bypasses it); the real cap is --max-budget-usd below.
 set -euo pipefail
 
 # Resolve the argument against the caller's directory before moving to the repo root.
