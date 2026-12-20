@@ -6,7 +6,7 @@ TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com
 
 | # | Course | Folder | Status |
 |---|--------|--------|--------|
-| 1 | Claude Code in Action | `01-claude-code-in-action/` | in progress |
+| 1 | Claude Code in Action | `01-claude-code-in-action/` | complete |
 
 Notes for each course live in [`NOTES.md`](NOTES.md).
 
