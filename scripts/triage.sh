@@ -14,13 +14,7 @@ issues=""
 if [ $# -gt 0 ]; then issues=$(node -p 'require("path").resolve(process.argv[1])' "$1"); fi
 cd "$(dirname "$0")/.."
 issues=${issues:-01-claude-code-in-action/fixtures/issues.json}
-env_file=${ENV_FILE:-.env}
-
-if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -f "$env_file" ]; then
-  ANTHROPIC_API_KEY=$(grep '^ANTHROPIC_API_KEY=' "$env_file" | head -1 | cut -d= -f2- | tr -d "\"'") || true
-  export ANTHROPIC_API_KEY
-fi
-: "${ANTHROPIC_API_KEY:?triage: set ANTHROPIC_API_KEY or add it to .env (--bare does not use your login)}"
+. scripts/api-key.sh
 
 claude -p "Classify each issue as bug, feature, question or docs, give it a priority and a one-sentence summary. Return exactly one item per issue and keep its number." \
   --bare \
