@@ -12,8 +12,9 @@ need node
 file=$(node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).tool_input?.file_path ?? ""' 2>/dev/null) || {
   echo "lint-test: could not read the hook input, so nothing was checked" >&2; exit 2
 }
-case "$file" in
-  */node_modules/*|*/dist/*|*/.claude/*) exit 0 ;;
+# Match relative to the project: a worktree lives under .claude/worktrees/, and its files must still be checked.
+case "${file#"$PWD"/}" in
+  node_modules/*|*/node_modules/*|dist/*|*/dist/*|.claude/*) exit 0 ;;
   *.ts|*.tsx) ;;
   *) exit 0 ;;
 esac

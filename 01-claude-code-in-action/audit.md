@@ -93,6 +93,7 @@ A new headless session (`claude -p --permission-mode auto "/code-review 13"`) go
 2. **A green `stop-gates` leaves no trace.** On success it exits 0 with no output, which looks the same as a skip in the transcript. Only the 6.5 s run time proved it ran.
 3. **The summary overstated test coverage** ("zero and fractions"). The code is correct, but the tests miss `-0` and inexact decimals.
 4. **The run did not wait for CI.** It turned out green, but the run never saw that.
+5. **`lint-test` passed in silence on every file in a worktree.** Found after the audit, while adding tests to PR #13. The hook skipped `*/.claude/*` to leave the hook files alone, but every Claude Code worktree lives under `.claude/worktrees/`, so it exited 0 for any `.ts` file there, type errors included. The audited run was in such a worktree, so even an Edit or Write would have been passed unchecked. A skipped check looked green.
 
 Why I still trust PR #13 as code: the diff is two one-line functions inside the planned scope, the gates passed locally twice and in CI, and every factual claim except coverage holds against the log. What it needs before merge is a decision on `divide(x, 0)` and the two missing test cases, not a rewrite.
 
@@ -100,4 +101,5 @@ Why I still trust PR #13 as code: the diff is two one-line functions inside the 
 
 - **Skipped hook:** `Bash` stays out of the PostToolUse matcher, because finding which files an arbitrary command wrote is fragile. The layers covered for it (the run's own gates, `stop-gates`, CI), and `NOTES.md` records that.
 - **Trace of `stop-gates`:** done. A green run now prints `{"systemMessage":"stop-gates: gates green"}`, and a skip stays silent, so the transcript tells them apart. `stop-gates.test.ts` checks both.
+- **`lint-test` in worktrees:** fixed. It now matches paths relative to the project, so only the project's own `.claude/` is skipped. `lint-test.test.ts` fails on the old hook and passes on the new one, and a probe file with a type error inside a worktree now gets `TS2322` back.
 - **PR #13:** the `-0` and inexact-decimal tests were added there. What `divide(x, 0)` should do is still an open decision; it keeps the IEEE 754 result for now.
