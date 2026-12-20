@@ -17,17 +17,32 @@ const hook = new URL("./stop-gates.sh", import.meta.url).pathname;
 // A temp repo with a fake check.sh: the real one runs `pnpm test`, which would run this file again, forever.
 const run = (
 	t: TestContext,
-	{ dirty = true, gates = 0, input = '{"stop_hook_active":false}' },
+	{
+		dirty = true,
+		ahead = false,
+		gates = 0,
+		input = '{"stop_hook_active":false}',
+	},
 ) => {
 	const dir = mkdtempSync(join(tmpdir(), "stop-gates-"));
 	t.after(() => rmSync(dir, { recursive: true }));
-	execFileSync("git", ["init", "-q", dir]);
+	const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args]);
+	const commit = () =>
+		git(
+			...["-c", "user.name=t", "-c", "user.email=t@example.invalid"],
+			...["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"],
+			...["commit", "-q", "--allow-empty", "-m", "x"],
+		);
+	git("init", "-q");
+	commit();
+	git("update-ref", "refs/remotes/origin/main", "HEAD");
+	if (ahead) commit();
 	appendFileSync(join(dir, ".git/info/exclude"), "\n.claude\n");
 	const verify = join(dir, ".claude/skills/verify");
 	mkdirSync(verify, { recursive: true });
 	writeFileSync(
 		join(verify, "check.sh"),
-		`#!/bin/sh\ntouch .claude/ran\necho "gate output"\nexit ${gates}\n`,
+		`#!/bin/sh\ntouch .claude/ran\necho "ENOENT: No such file or directory"\nexit ${gates}\n`,
 		{ mode: 0o755 },
 	);
 	if (dirty) writeFileSync(join(dir, "sum.ts"), "");
@@ -39,15 +54,25 @@ const run = (
 	return { status, stdout, stderr, ran: existsSync(join(dir, ".claude/ran")) };
 };
 
-test("blocks with the gate output when the gates are red", (t) => {
+// Claude Code ignores exit 2 on Stop when stderr contains "No such file", so the block must be JSON on stdout.
+test("blocks with JSON when the gate output says No such file", (t) => {
 	const r = run(t, { gates: 1 });
-	assert.equal(r.status, 2);
-	assert.match(r.stderr, /gate output/);
+	assert.equal(r.status, 0);
+	assert.equal(r.stderr, "");
+	const { decision, reason } = JSON.parse(r.stdout);
+	assert.equal(decision, "block");
+	assert.match(reason, /ENOENT: No such file or directory/);
+});
+
+test("blocks on a clean tree with commits that are not in origin/main", (t) => {
+	const r = run(t, { dirty: false, ahead: true, gates: 1 });
+	assert.equal(JSON.parse(r.stdout).decision, "block");
 });
 
 test("allows when the gates are green", (t) => {
 	const r = run(t, {});
 	assert.equal(r.status, 0);
+	assert.equal(r.stdout, "");
 	assert.equal(r.ran, true);
 });
 
@@ -61,7 +86,9 @@ test("stops blocking and warns the user when still red after a retry", (t) => {
 	const r = run(t, { gates: 1, input: '{"stop_hook_active":true}' });
 	assert.equal(r.status, 0);
 	assert.equal(r.ran, true);
-	assert.match(JSON.parse(r.stdout).systemMessage, /still red/);
+	const output = JSON.parse(r.stdout);
+	assert.equal(output.decision, undefined);
+	assert.match(output.systemMessage, /still red/);
 });
 
 test("reports unreadable input without blocking", (t) => {
