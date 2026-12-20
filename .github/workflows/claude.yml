@@ -1,0 +1,38 @@
+name: claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  review:
+    # The repo is public, so anyone can comment. The action itself rejects users without write access;
+    # this condition skips the job before a runner starts.
+    if: >-
+      contains(github.event.comment.body, '@claude') &&
+      github.event.comment.author_association == 'OWNER' &&
+      (github.event.issue.pull_request || github.event.pull_request)
+    runs-on: ubuntu-latest
+    # No id-token: write. Only the Claude GitHub App needs it (OIDC exchange), and github_token below replaces the App.
+    permissions:
+      contents: read
+      pull-requests: write # post the answer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # git diff origin/main...HEAD needs the merge base
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          # Comments by strangers on the same PR never reach the prompt.
+          include_comments_by_actor: ${{ github.repository_owner }}
+          # dontAsk denies every tool that is not allowed, so this job reads and comments but edits nothing.
+          claude_args: |
+            --model sonnet
+            --max-turns 5
+            --max-budget-usd 0.50
+            --permission-mode dontAsk
+            --allowedTools "Bash(git diff:*),Bash(git log:*)"
