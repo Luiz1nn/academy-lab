@@ -29,6 +29,7 @@ The exercise was a TypeScript project where Claude Code checks its own work, plu
   - **`id-token: write`** lets the action trade a GitHub OIDC token for a token of the Claude GitHub App. Passing `github_token` skips the trade, so the job needs neither, and its `permissions:` block is the limit. Workload identity federation also needs it.
   - **API key, not the plan's OAuth token:** `--max-budget-usd` caps each run in dollars, and a leaked key can only spend API credits. A leaked `claude setup-token` token would use up the plan.
   - **`--permission-mode dontAsk`** denies every tool that is not allowed, which suits a job nobody watches. The action's default here is `auto`, which lets Claude edit files.
+  - **First run:** a review of a 10-line diff took 6 turns and cost US$ 0.10. With `--max-turns 5` the action posted the full review but failed the job, so the limit is now 10. `--max-budget-usd` is still the cost cap.
 
 ### Review questions
 

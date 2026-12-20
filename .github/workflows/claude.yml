@@ -32,7 +32,7 @@ jobs:
           # dontAsk denies every tool that is not allowed, so this job reads and comments but edits nothing.
           claude_args: |
             --model sonnet
-            --max-turns 5
+            --max-turns 10
             --max-budget-usd 0.50
             --permission-mode dontAsk
             --allowedTools "Bash(git diff *),Bash(git log *)"
