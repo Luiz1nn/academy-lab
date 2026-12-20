@@ -10,6 +10,9 @@ credentials.json
 .claude/settings.local.json
 CLAUDE.local.md
 
+# Claude Code worktrees: each one has its own biome.json, which breaks lint in the main checkout
+.claude/worktrees/
+
 # Terraform
 .terraform/
 *.tfstate
