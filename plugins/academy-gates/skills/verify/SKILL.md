@@ -25,7 +25,7 @@ Tests can also get weaker outside `*.test.ts`. Check every hunk, in any file, fo
 
 - the `test` script or its glob in `package.json` narrowed, or a test renamed so it no longer matches `*.test.ts`
 - a new `// biome-ignore`, `// @ts-expect-error` or `// @ts-ignore`, or a rule turned off in `biome.json` or `tsconfig.json`
-- a new early `exit 0` in `.claude/hooks/*`
+- a new early `exit 0` in a hook script (`.claude/hooks/*`, or the `academy-gates` plugin's `scripts/*`)
 
 If an expectation changed and the code changed with it, say whether the change matches the intent. If you cannot tell, report it as suspect.
 

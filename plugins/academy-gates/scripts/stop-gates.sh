@@ -7,6 +7,8 @@
 # The user sees the error, and Claude does not loop on something it may be unable to fix.
 # shortcut: any such change triggers the gates, even one from an earlier turn; compare with the last green state if the gates get slow.
 input=$(cat)
+# The plugin's own check.sh, resolved from this script: the plugin runs from --plugin-dir or the install cache, never the repo.
+check="$(cd "$(dirname "$0")/.." && pwd)/skills/verify/check.sh"
 read_input() { printf '%s' "$input" | node -p "const i = JSON.parse(require('fs').readFileSync(0, 'utf8')); $1" 2>/dev/null; }
 active=$(read_input 'i.stop_hook_active === true') || {
   echo "stop-gates: could not read the hook input, so nothing was checked" >&2; exit 1
@@ -22,10 +24,10 @@ ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null)
 [ -z "$changes" ] && [ "$ahead" = 0 ] && exit 0
 
 # Green prints a line for the user, so a transcript tells a green run from a skip (which stays silent).
-out=$(.claude/skills/verify/check.sh 2>&1) && { echo '{"systemMessage":"stop-gates: gates green"}'; exit 0; }
+out=$("$check" 2>&1) && { echo '{"systemMessage":"stop-gates: gates green"}'; exit 0; }
 
 if [ "$active" = true ]; then
-  echo '{"systemMessage":"stop-gates: the gates are still red after one retry. Run .claude/skills/verify/check.sh for details."}'
+  echo '{"systemMessage":"stop-gates: the gates are still red after one retry. Run /academy-gates:verify for details."}'
   exit 0
 fi
 printf '%s' "$out" | node -e '

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-	appendFileSync,
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 
-const hook = new URL("./stop-gates.sh", import.meta.url).pathname;
+const realHook = new URL("./stop-gates.sh", import.meta.url).pathname;
 
 // A temp repo with a fake check.sh: the real one runs `pnpm test`, which would run this file again, forever.
 const run = (
@@ -40,12 +40,18 @@ const run = (
 	commit();
 	git("update-ref", "refs/remotes/origin/main", "HEAD");
 	if (ahead) commit();
-	appendFileSync(join(dir, ".git/info/exclude"), "\n.claude\n");
-	const verify = join(dir, ".claude/skills/verify");
+	// A copy of the hook in a temp plugin, so it finds the fake check.sh the way it finds the real one.
+	const plugin = mkdtempSync(join(tmpdir(), "stop-gates-plugin-"));
+	t.after(() => rmSync(plugin, { recursive: true }));
+	const hook = join(plugin, "scripts/stop-gates.sh");
+	mkdirSync(join(plugin, "scripts"));
+	copyFileSync(realHook, hook);
+	const verify = join(plugin, "skills/verify");
 	mkdirSync(verify, { recursive: true });
+	// It writes `ran` in its working directory, so `ran` also proves the gates ran at the checkout root.
 	writeFileSync(
 		join(verify, "check.sh"),
-		`#!/bin/sh\ntouch .claude/ran\necho "ENOENT: No such file or directory"\nexit ${gates}\n`,
+		`#!/bin/sh\ntouch ran\necho "ENOENT: No such file or directory"\nexit ${gates}\n`,
 		{ mode: 0o755 },
 	);
 	if (dirty) writeFileSync(join(dir, "sum.ts"), "");
@@ -62,7 +68,7 @@ const run = (
 		encoding: "utf8",
 		env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
 	});
-	return { status, stdout, stderr, ran: existsSync(join(dir, ".claude/ran")) };
+	return { status, stdout, stderr, ran: existsSync(join(dir, "ran")) };
 };
 
 // Claude Code ignores exit 2 on Stop when stderr contains "No such file", so the block must be JSON on stdout.

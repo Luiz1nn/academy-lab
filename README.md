@@ -10,6 +10,15 @@ TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com
 
 Notes for each course live in [`NOTES.md`](NOTES.md).
 
+## Plugin
+
+`plugins/academy-gates/` packages the hooks and the `verify` skill this repo uses, for any pnpm TypeScript repo with `test`, `lint` and `typecheck` scripts: lint and test on every edit, the three gates before Claude ends a turn, a force-push block and `/academy-gates:verify`. It runs with your privileges, so read it before you install it.
+
+```
+/plugin marketplace add Luiz1nn/academy-lab
+/plugin install academy-gates@academy-lab
+```
+
 ## Security
 
 This repo is public, so no secret goes into Git:
