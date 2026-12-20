@@ -1,4 +1,19 @@
 {
+	"permissions": {
+		"deny": ["Read(.env)", "Read(.env.*)", "Read(!.env.example)"],
+		"ask": [
+			"Bash(scripts/triage.sh *)",
+			"Bash(./scripts/triage.sh *)",
+			"Bash(bash scripts/triage.sh *)",
+			"Bash(bash ./scripts/triage.sh *)"
+		],
+		"allow": [
+			"Bash(pnpm test *)",
+			"Bash(pnpm run lint *)",
+			"Bash(pnpm run typecheck *)",
+			"Skill(verify)"
+		]
+	},
 	"hooks": {
 		"PostToolUse": [
 			{
