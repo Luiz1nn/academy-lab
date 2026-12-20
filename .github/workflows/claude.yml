@@ -35,4 +35,4 @@ jobs:
             --max-turns 5
             --max-budget-usd 0.50
             --permission-mode dontAsk
-            --allowedTools "Bash(git diff:*),Bash(git log:*)"
+            --allowedTools "Bash(git diff *),Bash(git log *)"
