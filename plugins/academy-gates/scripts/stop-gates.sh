@@ -27,7 +27,7 @@ ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null)
 out=$("$check" 2>&1) && { echo '{"systemMessage":"stop-gates: gates green"}'; exit 0; }
 
 if [ "$active" = true ]; then
-  echo '{"systemMessage":"stop-gates: the gates are still red after one retry. Run /academy-gates:verify for details."}'
+  echo '{"systemMessage":"stop-gates: the gates are still red after one retry. Run the verify skill for details."}'
   exit 0
 fi
 printf '%s' "$out" | node -e '
