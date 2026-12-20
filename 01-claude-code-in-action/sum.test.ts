@@ -5,3 +5,13 @@ import { sum } from "./sum.ts";
 test("sum adds two numbers", () => {
 	assert.equal(sum(1, 2), 3);
 });
+
+test("sum handles negative numbers", () => {
+	assert.equal(sum(-1, -2), -3);
+	assert.equal(sum(-5, 2), -3);
+});
+
+test("sum handles decimals within floating-point error", () => {
+	// 0.1 + 0.2 is 0.30000000000000004, so an exact comparison would fail.
+	assert.ok(Math.abs(sum(0.1, 0.2) - 0.3) < Number.EPSILON);
+});
