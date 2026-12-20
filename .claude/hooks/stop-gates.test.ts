@@ -72,14 +72,17 @@ test("blocks on a clean tree with commits that are not in origin/main", (t) => {
 test("allows when the gates are green", (t) => {
 	const r = run(t, {});
 	assert.equal(r.status, 0);
-	assert.equal(r.stdout, "");
 	assert.equal(r.ran, true);
+	const output = JSON.parse(r.stdout);
+	assert.equal(output.decision, undefined);
+	assert.equal(output.systemMessage, "stop-gates: gates green");
 });
 
-test("skips the gates when there are no changes", (t) => {
+test("skips the gates silently when there are no changes", (t) => {
 	const r = run(t, { dirty: false, gates: 1 });
 	assert.equal(r.status, 0);
 	assert.equal(r.ran, false);
+	assert.equal(r.stdout, "");
 });
 
 test("stops blocking and warns the user when still red after a retry", (t) => {

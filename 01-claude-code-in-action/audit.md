@@ -96,4 +96,8 @@ A new headless session (`claude -p --permission-mode auto "/code-review 13"`) go
 
 Why I still trust PR #13 as code: the diff is two one-line functions inside the planned scope, the gates passed locally twice and in CI, and every factual claim except coverage holds against the log. What it needs before merge is a decision on `divide(x, 0)` and the two missing test cases, not a rewrite.
 
-Possible follow-ups, not done here: add `Bash` to the PostToolUse matcher (it would need to find the files written), make `stop-gates` print one line when it runs the gates, and wait for `gh pr checks --watch` before ending an unattended PR task.
+## Follow-ups
+
+- **Skipped hook:** `Bash` stays out of the PostToolUse matcher, because finding which files an arbitrary command wrote is fragile. The layers covered for it (the run's own gates, `stop-gates`, CI), and `NOTES.md` records that.
+- **Trace of `stop-gates`:** done. A green run now prints `{"systemMessage":"stop-gates: gates green"}`, and a skip stays silent, so the transcript tells them apart. `stop-gates.test.ts` checks both.
+- **PR #13:** the `-0` and inexact-decimal tests were added there. What `divide(x, 0)` should do is still an open decision; it keeps the IEEE 754 result for now.

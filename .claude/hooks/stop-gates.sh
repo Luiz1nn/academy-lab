@@ -16,7 +16,8 @@ changes=$(git status --porcelain) || { echo "stop-gates: git status failed, so n
 ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null)
 [ -z "$changes" ] && [ "$ahead" = 0 ] && exit 0
 
-out=$(.claude/skills/verify/check.sh 2>&1) && exit 0
+# Green prints a line for the user, so a transcript tells a green run from a skip (which stays silent).
+out=$(.claude/skills/verify/check.sh 2>&1) && { echo '{"systemMessage":"stop-gates: gates green"}'; exit 0; }
 
 if [ "$active" = true ]; then
   echo '{"systemMessage":"stop-gates: the gates are still red after one retry. Run .claude/skills/verify/check.sh for details."}'
