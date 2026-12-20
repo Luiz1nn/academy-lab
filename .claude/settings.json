@@ -5,7 +5,11 @@
 			"Bash(scripts/triage.sh *)",
 			"Bash(./scripts/triage.sh *)",
 			"Bash(bash scripts/triage.sh *)",
-			"Bash(bash ./scripts/triage.sh *)"
+			"Bash(bash ./scripts/triage.sh *)",
+			"Bash(scripts/two-step.sh *)",
+			"Bash(./scripts/two-step.sh *)",
+			"Bash(bash scripts/two-step.sh *)",
+			"Bash(bash ./scripts/two-step.sh *)"
 		],
 		"allow": [
 			"Bash(pnpm test *)",
