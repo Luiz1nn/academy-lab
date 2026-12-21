@@ -3,6 +3,7 @@ name: tester
 description: Writes node:test tests for the files that changed, runs the gates, and reports Status done or blocked with the files it changed. It writes only *.test.ts files and never touches production code, so a bug it finds stays a failing test. Name the files to test, or it takes the changed .ts files from git status.
 tools: Read, Grep, Glob, Bash, Write, Edit
 model: haiku
+color: green
 hooks:
   PreToolUse:
     - matcher: "Bash"
