@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, symlinkSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -44,6 +44,17 @@ test("blocks a *.test.ts symlink that points at production code", () => {
 	const link = join(mkdtempSync(join(tmpdir(), "tester-")), "evil.test.ts");
 	symlinkSync(join(root, "01-claude-code-in-action/math.ts"), link);
 	assert.equal(run(link), 2);
+});
+
+test("blocks a dangling *.test.ts symlink inside the repo", () => {
+	const dir = join(root, "01-claude-code-in-action");
+	const link = join(dir, `dangling-${process.pid}.test.ts`);
+	symlinkSync(join(dir, "does-not-exist.ts"), link);
+	try {
+		assert.equal(run(link), 2);
+	} finally {
+		rmSync(link);
+	}
 });
 
 test("fails closed on unreadable input", () => {
