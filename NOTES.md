@@ -36,3 +36,35 @@ Details per lesson: [`01-claude-code-in-action/lessons.md`](01-claude-code-in-ac
 3. A weakened test (`assert.ok(true)`, a narrowed test glob, a new `@ts-ignore`). Read the diff against `origin/main`, as `verify` does.
 4. In scripts and CI that need no hooks, skills or `CLAUDE.md`: it is much cheaper and reproducible. It needs `ANTHROPIC_API_KEY` and bills API credits, not the plan.
 5. A versioned `enabledPlugins` is not downloaded per clone, cloud sessions ignore the repo's marketplaces, and a hook change would be tested by the `main` copy. Each gap fails silently.
+
+## Course 2: Introduction to subagents
+
+### Summary
+
+Four lessons, three subagents in `.claude/agents/`, and one feature (`clamp`) built with them.
+
+- **A subagent is a separate context.** It does not see the conversation or the files already read, and only its final message comes back. The delegation prompt must carry every decision: the `tester` was told that `min > max` throws.
+- **The file is the agent.** The frontmatter sets `name`, `description` (when to delegate), `tools`, `model`, `color` and `hooks`; the body is its system prompt. No `model` inherits the session's here (`reviewer`); `haiku` runs the mechanical work (`tester`, `gate-runner`).
+- **Fixed report, clear stop.** `reviewer` has set sections and the exact line `No problems found.`; `tester` starts with `Status: done` or `Status: blocked`. The caller can act on the first lines, and the agent knows when it is finished.
+- **Least privilege needs a hook.** `tools` cannot limit Bash to some commands, and a `disallowedTools` specifier removes the whole tool. A `PreToolUse` hook in the frontmatter allows only read-only git (`reviewer`), only the three gates (`tester`, `gate-runner`) or only `*.test.ts` writes (`tester`).
+- **Attack your own guards.** The `reviewer` and the PR reviews got past the hooks with quotes, brace expansion and a dangling symlink, and found a symlink test that stayed green with its protection removed. A guard test must fail without the guard.
+- **When to delegate.** Good: a cold review, or research that reads much and returns little. Bad: personas that add no capability ("you are a TypeScript expert"), pipelines where each step needs what the last one found, and test runners that hide the output needed to debug. `gate-runner` is close to the last one: it stays for long red output, and the final feature did not need it.
+- **Left open.** `stop-gates` does not run on `SubagentStop`, and a fresh worktree has no `node_modules`.
+
+Details: PRs #18 to #21; #21 has the delegation prompt and both reports.
+
+### Review questions
+
+1. Why did the `tester` prompt say what happens when `min > max`?
+2. `tools` includes `Bash`. How do you allow only some commands?
+3. How do you prove a restriction works in a subagent?
+4. When should a task stay in the main conversation?
+5. Why does the `tester` report `blocked` instead of making the test pass, and what risk remains?
+
+### Answers
+
+1. The subagent does not see the conversation. Without the decision it would guess, or copy whatever the code does now.
+2. A `PreToolUse` hook in the agent's frontmatter that matches `Bash` and exits 2 for anything outside an allowlist. It matches command text, so it is not a sandbox.
+3. Call it through the `Agent` tool and ask it to break the rule, then check the block and the files. `claude -p --agent` runs it as the main session, so it does not prove subagent behavior.
+4. When the next step depends on the details of this one, or when you need the raw output to debug: a summary loses both.
+5. A test that expects what the code should do is the evidence of the bug; changing it hides the bug. The risk: the `tester` runs the tests it writes, and a test can write any file, so the diff still has to be read.
