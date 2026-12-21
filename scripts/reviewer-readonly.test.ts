@@ -12,6 +12,7 @@ for (const cmd of [
 	"git diff HEAD",
 	"git status --porcelain",
 	"git log --oneline origin/main..HEAD",
+	"git log -1 --format='%h %ci' origin/main",
 	"git show HEAD:CLAUDE.md",
 	"git blame -L 10,20 sum.ts",
 	"git status",
