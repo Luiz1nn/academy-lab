@@ -7,7 +7,7 @@ TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com
 | # | Course | Folder | Status |
 |---|--------|--------|--------|
 | 1 | Claude Code in Action | `01-claude-code-in-action/` | complete |
-| 2 | Introduction to subagents | `02-introduction-to-subagents/` | in progress |
+| 2 | Introduction to subagents | `02-introduction-to-subagents/` | complete |
 
 Notes for each course live in [`NOTES.md`](NOTES.md).
 
