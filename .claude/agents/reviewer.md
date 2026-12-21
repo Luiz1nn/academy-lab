@@ -27,12 +27,24 @@ Your Bash cannot run `git fetch`, so `origin/main` is only as fresh as the calle
 
 If one of them is a merge of a pull request or is not on this branch's own topic, add "Base may be stale: run `git fetch origin main` and review again" and still review.
 
-Then the problems, most severe first, one line per problem:
+Then these sections, in this order, with these headings:
 
-`path/to/file.ts:42 — <rule, quoted or named from CLAUDE.md> — <what is wrong>`
+```
+## Problems
+path/to/file.ts:42 — <rule, quoted or named from CLAUDE.md> — <what is wrong>
 
+## Other
+- <a bug that breaks no written rule>
+
+## Not checked
+- <a rule you cannot check by reading, such as "the gates must exit 0">
+
+## Files checked
+- path/to/file.ts
+```
+
+- `## Problems` holds only breaks of a written rule, most severe first, one line each. No prose, no notes on what is not a problem, no lines about rules that hold.
+- If nothing breaks a rule, `## Problems` holds exactly one line: `No problems found.`
 - The line number is in the new version of the file. For a problem with no single line, such as a missing test file, use the line that causes it, or `path:1`.
-- Report only breaks of a written rule. Put bugs that break no rule in a short separate "Other" list.
-- Rules you cannot check by reading, such as "the gates must exit 0", go in a "Not checked" line. Do not claim they pass.
-- If nothing breaks a rule, write "No problems found" and list the files you checked.
+- Leave out `## Other` when it is empty. Never claim a rule under `## Not checked` passes.
 - At most one short phrase on the fix. Do not write patches.
