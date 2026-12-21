@@ -29,6 +29,7 @@ for (const cmd of [
 	"git log -p --textconv -1",
 	'git diff --ext""-diff HEAD',
 	"git diff --outp''ut=sum.ts",
+	"git diff HEAD~1 --outpu{t=pwned.ts,t=pwned.ts}",
 	"git diff > patch.diff",
 	"git diff && rm sum.ts",
 	"git diff; touch x",

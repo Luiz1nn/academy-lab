@@ -7,7 +7,8 @@ node -e '
 const cmd = JSON.parse(require("fs").readFileSync(0, "utf8")).tool_input?.command ?? "";
 const readOnly = /^git (diff|log|show|status|merge-base|rev-parse|ls-files|blame)( |$)/;
 // The shell drops quotes, so --ext""-diff reaches git as --ext-diff: check the flags without them.
-if (!readOnly.test(cmd) || /[;&|<>`$\\\n\r]/.test(cmd) || /--output|--ext-diff|--textconv/.test(cmd.replace(/["\x27]/g, ""))) {
+// Braces are blocked because the shell expands --outpu{t=x,t=x} into --output=x after this check.
+if (!readOnly.test(cmd) || /[;&|<>`$\\\n\r{}]/.test(cmd) || /--output|--ext-diff|--textconv/.test(cmd.replace(/["\x27]/g, ""))) {
   console.error("Blocked: the reviewer is read-only. Bash runs only git diff, log, show, status, merge-base, rev-parse, ls-files or blame, with no shell operators and no --output, --ext-diff or --textconv. Use Read, Grep and Glob for files.");
   process.exit(2);
 }
