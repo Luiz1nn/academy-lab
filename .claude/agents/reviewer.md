@@ -2,6 +2,7 @@
 name: reviewer
 description: Read-only reviewer. Checks the current diff against origin/main for breaks of the CLAUDE.md rules and lists each problem as file:line. Use after a change and before a commit or a pull request. It cannot fetch, so run `git fetch origin main` before calling it.
 tools: Read, Grep, Glob, Bash
+color: purple
 hooks:
   PreToolUse:
     - matcher: "Bash"

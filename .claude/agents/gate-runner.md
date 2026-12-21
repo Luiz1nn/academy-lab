@@ -3,6 +3,7 @@ name: gate-runner
 description: Runs the test, lint and typecheck gates and reports each failure as file:line with its likely cause, so the gate output stays out of the main context. It never fixes anything. Use after a change, before the reviewer, a commit or a pull request.
 tools: Read, Grep, Glob, Bash
 model: haiku
+color: orange
 hooks:
   PreToolUse:
     - matcher: "Bash"
