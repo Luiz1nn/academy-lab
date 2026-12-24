@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 ## Current version
 
-The highest `vX.Y.Z` tag in the list of released tags. Ignore tags with other names.
+The first tag in the list of release tags.
 
 ## Classify each commit
 
@@ -27,6 +27,6 @@ commit with `git show <hash>`.
 - Take the highest level among the commits and bump the current version once: major gives `X+1.0.0`,
   minor gives `X.Y+1.0`, patch gives `X.Y.Z+1`.
 - While the major is `0`, a major change bumps the minor.
-- With no `vX.Y.Z` tag, suggest `0.1.0`, whatever the commits are. Do not take it from `package.json`.
+- With no release tag, suggest `0.1.0`, whatever the commits are. Do not take it from `package.json`.
 
 In the reason, name the level and the commits that set it.

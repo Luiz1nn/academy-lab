@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: Drafts release notes in the chat from the commits since the last tag, without changing files. Use when the user asks to prepare a release, draft release notes, or list what changed since the last release.
+description: Drafts release notes in the chat from the commits since the last release tag, without changing files. Use when the user asks to prepare a release, draft release notes, or list what changed since the last release.
 allowed-tools: Bash("${CLAUDE_SKILL_DIR}/commits.sh")
 ---
 
@@ -34,4 +34,4 @@ Reply with this and nothing else. `<since>` is the first tag in the list, or
 
 If no commits are listed, reply with exactly this sentence:
 
-`No commits since the last tag, so there is nothing to release.`
+`No commits since the last release tag, so there is nothing to release.`

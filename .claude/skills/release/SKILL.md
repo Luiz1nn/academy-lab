@@ -1,6 +1,6 @@
 ---
 name: release
-description: Suggests the next semantic version and writes CHANGELOG.md from the commits since the last tag.
+description: Suggests the next semantic version and writes CHANGELOG.md from the commits since the last release tag.
 disable-model-invocation: true
 arguments: version
 argument-hint: "[version]"
