@@ -61,8 +61,50 @@ test("ignores a tag on an unmerged branch", (t) => {
 	commit("B");
 	git("checkout", "-q", "-b", "side");
 	commit("rc");
-	git("tag", "v1.1.0-rc1");
+	git("tag", "v1.1.0");
 	git("checkout", "-q", "main");
 	commit("C");
 	assert.deepEqual(run(), { tags: ["v1.0.0"], commits: ["C", "B", "A"] });
+});
+
+test("ignores a tag that is not a version", (t) => {
+	const { git, commit, run } = repo(t);
+	commit("base");
+	git("tag", "v1.2.0");
+	commit("A");
+	git("tag", "course-3");
+	commit("B");
+	assert.deepEqual(run(), { tags: ["v1.2.0"], commits: ["B", "A"] });
+});
+
+test("ignores a pre-release tag", (t) => {
+	const { git, commit, run } = repo(t);
+	commit("base");
+	git("tag", "v1.2.0");
+	commit("A");
+	git("tag", "v1.3.0-rc1");
+	commit("B");
+	assert.deepEqual(run(), { tags: ["v1.2.0"], commits: ["B", "A"] });
+});
+
+test("lists every commit when no tag is a release tag", (t) => {
+	const { git, commit, run } = repo(t);
+	commit("base");
+	git("tag", "course-3");
+	commit("A");
+	assert.deepEqual(run(), { tags: [], commits: ["A", "base"] });
+});
+
+// A hotfix tag made after a higher version must not become the current version.
+test("lists the highest version first, not the newest tag", (t) => {
+	const { git, commit, run } = repo(t);
+	commit("base");
+	git("tag", "v2.0.0");
+	commit("A");
+	git("tag", "v1.10.0");
+	git("tag", "v1.9.0");
+	assert.deepEqual(run(), {
+		tags: ["v2.0.0", "v1.10.0", "v1.9.0"],
+		commits: [],
+	});
 });

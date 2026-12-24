@@ -1,10 +1,12 @@
 #!/bin/sh
-# Prints the tags in HEAD's history, then the commits that none of them contains.
+# Prints the release tags in HEAD's history, then the commits that none of them contains.
+# A release tag is vX.Y.Z: pre-releases (v1.3.0-rc1) and other names do not count.
 # Takes no arguments, so allowing this exact command cannot be used to write a file.
 set -eu
-refs=$(git for-each-ref --merged HEAD --sort=-creatordate --format='%(refname)' refs/tags)
+tags=$(git for-each-ref --merged HEAD --sort=-v:refname --format='%(refname)' refs/tags)
+refs=$(printf '%s\n' "$tags" | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
 
-echo "## Tags already released (newest first, empty if there are none)"
+echo "## Release tags (highest version first, empty if there are none)"
 echo
 echo "$refs" | sed 's#^refs/tags/##'
 echo
