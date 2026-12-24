@@ -9,6 +9,6 @@ allowed-tools: Bash(git fetch origin main)
 
 Review the current branch, including its uncommitted and untracked files, and reply with your report.
 
-`origin/main` was fetched just before you started, so the base is current. Git's output, empty when nothing changed:
+`origin/main` was fetched just before you started, so the base is current. Git's output:
 
 !`git fetch origin main`
