@@ -1,16 +1,10 @@
 ---
 name: release-notes
 description: Drafts release notes in the chat from the commits since the last tag, without changing files. Use when the user asks to prepare a release, draft release notes, or list what changed since the last release.
-allowed-tools: Bash(git log *) Bash(git tag --merged *)
+allowed-tools: Bash("${CLAUDE_SKILL_DIR}/commits.sh")
 ---
 
-## Tags already released (newest first, empty if there are none)
-
-!`git tag --merged HEAD --sort=-creatordate`
-
-## Commits not in any tag
-
-!`git log --no-merges --format='%h %s' HEAD --not --tags`
+!`"${CLAUDE_SKILL_DIR}/commits.sh"`
 
 ## Instructions
 
