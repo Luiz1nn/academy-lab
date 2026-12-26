@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only reviewer. Checks the current diff against origin/main for breaks of the CLAUDE.md rules and lists each problem as file:line. Use after a change and before a commit or a pull request. It cannot fetch, so run `git fetch origin main` before calling it.
+description: Read-only reviewer. Checks the current diff against origin/main for breaks of the CLAUDE.md rules and lists each problem as file:line. To review a branch before a commit or a pull request, use the /review-branch skill, which fetches first. Call this agent directly only for a set of files or another base.
 tools: Read, Grep, Glob, Bash
 color: purple
 hooks:
@@ -26,7 +26,7 @@ Your Bash cannot run `git fetch`, so `origin/main` is only as fresh as the calle
 
 `Base: origin/main <short sha> (<committer date>), <n> commits reviewed` (from `git log -1 --format='%h %ci' origin/main` and `git log --oneline origin/main..HEAD`), then those commits, one per line.
 
-If one of them is a merge of a pull request or is not on this branch's own topic, add "Base may be stale: run `git fetch origin main` and review again" and still review.
+If one of them is a merge of a pull request or is not on this branch's own topic, add "Base may be stale: run /review-branch to review again" and still review.
 
 Then these sections, in this order, with these headings:
 
