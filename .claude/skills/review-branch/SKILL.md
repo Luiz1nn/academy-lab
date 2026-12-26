@@ -4,11 +4,11 @@ description: Fetches origin/main, then has the reviewer agent review the current
 context: fork
 agent: reviewer
 background: false
-allowed-tools: Bash(git fetch origin main)
+allowed-tools: Bash(git fetch origin +refs/heads/main:refs/remotes/origin/main)
 ---
 
 Review the current branch, including its uncommitted and untracked files, and reply with your report.
 
 `origin/main` was fetched just before you started, so the base is current. Git's output:
 
-!`git fetch origin main`
+!`git fetch origin +refs/heads/main:refs/remotes/origin/main`
