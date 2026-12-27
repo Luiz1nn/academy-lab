@@ -11,7 +11,7 @@ TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com
 
 Notes for each course live in [`NOTES.md`](NOTES.md).
 
-## Plugin
+## Plugins
 
 `plugins/academy-gates/` packages the hooks and the `verify` skill this repo uses, for any pnpm TypeScript repo with `test`, `lint` and `typecheck` scripts: lint and test on every edit, the three gates before Claude ends a turn, a force-push block and `/academy-gates:verify`. It runs with your privileges, so read it before you install it.
 
@@ -19,6 +19,19 @@ Notes for each course live in [`NOTES.md`](NOTES.md).
 /plugin marketplace add Luiz1nn/academy-lab
 /plugin install academy-gates@academy-lab
 ```
+
+`plugins/academy-release/` packages the two release skills, for any Git repo:
+
+- `/academy-release:release-notes` drafts the notes in the chat from the commits since the last release tag.
+- `/academy-release:release` suggests the next version and writes `CHANGELOG.md`. It needs pnpm and a `test` script in `package.json`, and stops on a dirty work tree or failing tests.
+
+Only `vX.Y.Z` tags count as releases. With none, the suggested version is `0.1.0`. Installed copies change only when `version` in the plugin's `plugin.json` does.
+
+```
+/plugin install academy-release@academy-lab
+```
+
+This repo runs both skills from the plugin's source, through symlinks in `.claude/skills/`, so here they are `/release` and `/release-notes`.
 
 ## Security
 

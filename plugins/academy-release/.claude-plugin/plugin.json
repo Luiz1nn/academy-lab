@@ -1,0 +1,6 @@
+{
+	"name": "academy-release",
+	"version": "1.0.0",
+	"description": "Release notes, a suggested semantic version and CHANGELOG.md from the commits since the last vX.Y.Z tag. The release skill needs pnpm and a test script.",
+	"author": { "name": "Luiz1nn" }
+}

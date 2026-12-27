@@ -8,8 +8,8 @@ The first tag in the list of release tags.
 
 ## Classify each commit
 
-Commit messages here have no `feat:` or `fix:` prefixes, so judge what the change means to someone
-who uses the code.
+Judge what the change means to someone who uses the code. A `feat:` or `fix:` prefix is only a hint,
+and many repositories have none.
 
 | Level | Meaning | Example | Changelog section |
 |---|---|---|---|

@@ -7,7 +7,7 @@ import { type TestContext, test } from "node:test";
 
 const script = join(
 	import.meta.dirname,
-	"../.claude/skills/release-notes/commits.sh",
+	"../plugins/academy-release/skills/release-notes/commits.sh",
 );
 
 function repo(t: TestContext) {
