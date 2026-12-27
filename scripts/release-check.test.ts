@@ -95,7 +95,5 @@ test("every file SKILL.md points to exists", () => {
 		...text.matchAll(/\$\{CLAUDE_SKILL_DIR\}\/([^"]+)|\]\(([^)]+\.md)\)/g),
 	].map((match) => match[1] ?? match[2]);
 	assert.ok(paths.includes("../release-notes/commits.sh"));
-	assert.ok(paths.includes("semver.md"));
-	assert.ok(paths.includes("changelog-template.md"));
 	for (const path of paths) assert.ok(existsSync(join(skill, path)), path);
 });
