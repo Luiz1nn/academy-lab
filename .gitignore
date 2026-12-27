@@ -46,3 +46,6 @@ coverage/
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Plugin eval runs
+**/evals/results/
