@@ -68,3 +68,38 @@ Details: PRs #18 to #21; #21 has the delegation prompt and both reports.
 3. Call it through the `Agent` tool and ask it to break the rule, then check the block and the files. `claude -p --agent` runs it as the main session, so it does not prove subagent behavior.
 4. When the next step depends on the details of this one, or when you need the raw output to debug: a summary loses both.
 5. A test that expects what the code should do is the evidence of the bug; changing it hides the bug. The risk: the `tester` runs the tests it writes, and a test can write any file, so the diff still has to be read.
+
+## Course 3: Introduction to agent skills
+
+### Summary
+
+Six lessons, three new skills (`release-notes`, `release`, `review-branch`), one plugin (`academy-release`) and a first trigger eval.
+
+- **A skill loads in stages.** The `description` is in context from the start and decides *when* the skill runs. The body loads when it is called and says *how*. Supporting files are not loaded on their own, so the body should say what they hold and when to read them.
+- **`allowed-tools` approves, it does not restrict.** It skips the prompt for what it lists; everything else follows the session's permissions. `Bash(git log *)` also approved `git log --output=x`, which writes a file, so approve one script that takes no arguments. To block, use `disallowed-tools` or a `deny` rule.
+- **Injected commands are a gate.** ``!`cmd` `` runs before Claude reads the skill, and a non-zero exit aborts the call. `check.sh` stops `/release` on a dirty tree because Claude never sees the steps. The same rule breaks a skill by accident: `git describe` exits 128 in a repo with no tags.
+- **Side effects need a human.** `disable-model-invocation: true` keeps `release` manual and takes its description out of context. `release-notes` only drafts, so Claude may call it.
+- **Define a rule once.** `commits.sh` alone decides that a release tag is `vX.Y.Z`. When `semver.md` had its own definition, a `course-3` tag hid a breaking change, and the suggestion would have been 1.2.1 instead of 2.0.0.
+- **Pick the feature by who triggers it.** Always true: `CLAUDE.md`. A procedure used sometimes: skill. Must never fail: hook. Noisy reading: subagent. External system: MCP.
+- **Skills and subagents combine.** `context: fork` with `agent: reviewer` makes the skill body the agent's task, so it must be a task and not a list of rules. The injected fetch solves the stale base the reviewer could not fix. Name the destination ref, or a `--single-branch` clone of another branch stays stale.
+- **A plugin is not a copy of `.claude/`.** Commands gain a prefix, files run from a cache, and an agent's `hooks` field is ignored. In a headless run, the installed skill could not read its own `.md` files, so the rules moved into `SKILL.md`. With `version` set, a fix reaches users only after a bump.
+- **Debug by stage.** Loaded, valid frontmatter, chosen, runs. `claude plugin validate` found 1 of 5 planted faults: it cannot see a misplaced file, a vague description or a failing command.
+- **Measure triggering.** Claude can answer well without the skill, so check for the `Skill` call. Test phrases that are not in the description, plus near misses. Three runs prove little: a skill that fires 2 times in 3 still scores 3/3 in about 30% of rounds.
+
+Details: PRs #23 to #27.
+
+### Review questions
+
+1. `/release-notes` works, but "prepare a release" never triggers it. Name two possible causes and how you tell them apart.
+2. A skill has `allowed-tools: Bash(git log *)` and its body says "do not edit files". What can still change a file?
+3. Why does `release` inject `check.sh` instead of asking Claude to run it, and when does the check not run at all?
+4. You move `reviewer` and `review-branch` into a plugin. What stops working without an error, and how do you restore it?
+5. A new description scores 10/10 and the old one scored 7/10. Can you say it is better? What else do you test?
+
+### Answers
+
+1. A vague `description`, or frontmatter that does not parse, which loads the skill with empty metadata. `claude plugin validate .claude/skills` reports the second and not the first. Also check that `disable-model-invocation` is not set.
+2. Anything the session's permissions allow, including `Edit`, `Write` and other shell commands, plus `git log --output=x`, which is already approved. The body is an instruction, not a guarantee.
+3. A non-zero exit aborts the call before Claude gets the steps, so the harness enforces the gate. With `disableSkillShellExecution` on, the script does not run, so step 1 also requires the text `check passed`.
+4. The read-only hook, because plugin agents ignore `hooks`. Register it in the plugin's `hooks/hooks.json` with its script inside the plugin, limit it to the prefixed `agent_type`, point `agent:` at the prefixed name, and test that a write is blocked.
+5. It suggests an improvement, but 10 runs can still be chance. Run more, on the same model, with phrases that are not in the description and near misses that must not trigger it.
