@@ -23,6 +23,6 @@
 ```
 
 - One bullet per commit, so each hash appears exactly once.
-- The table in `semver.md` gives the section of each commit.
+- The table in the version rules gives the section of each commit.
 - Omit a section with no bullets.
 - `# Changelog` appears only once, at the top of the file.
