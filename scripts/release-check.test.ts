@@ -12,7 +12,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 
-const skill = join(import.meta.dirname, "../.claude/skills/release");
+const skill = join(
+	import.meta.dirname,
+	"../plugins/academy-release/skills/release",
+);
 const script = join(skill, "scripts/check.sh");
 
 // A committed repo whose `pnpm test` exits with the given code.

@@ -6,6 +6,11 @@
 			"name": "academy-gates",
 			"source": "./plugins/academy-gates",
 			"description": "Commit gates for a pnpm TypeScript repo."
+		},
+		{
+			"name": "academy-release",
+			"source": "./plugins/academy-release",
+			"description": "Release notes and CHANGELOG.md from the commits since the last release tag."
 		}
 	]
 }
