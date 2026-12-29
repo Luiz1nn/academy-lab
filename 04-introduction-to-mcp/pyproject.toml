@@ -1,0 +1,25 @@
+[project]
+name = "mcp-notas"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"

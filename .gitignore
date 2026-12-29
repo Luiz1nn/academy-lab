@@ -47,5 +47,11 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
 # Plugin eval runs
 **/evals/results/

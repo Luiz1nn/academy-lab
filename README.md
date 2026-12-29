@@ -1,6 +1,6 @@
 # academy-lab
 
-TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com/) courses, done in public while I study.
+TypeScript and Python exercises from the [Anthropic Academy](https://anthropic.skilljar.com/) courses, done in public while I study.
 
 ## Courses
 
@@ -9,6 +9,7 @@ TypeScript exercises from the [Anthropic Academy](https://anthropic.skilljar.com
 | 1 | Claude Code in Action | `01-claude-code-in-action/` | complete |
 | 2 | Introduction to subagents | `02-introduction-to-subagents/` | complete |
 | 3 | Introduction to agent skills | `plugins/academy-release/` | complete |
+| 4 | Introduction to Model Context Protocol | `04-introduction-to-mcp/` | in progress |
 
 Notes for each course live in [`NOTES.md`](NOTES.md).
 
@@ -49,6 +50,8 @@ To set up the environment:
 pipx install pre-commit   # or: brew install pre-commit
 pre-commit install
 cp .env.example .env      # fill in locally
+pnpm install
+brew install uv           # the gates also run the Python checks
 ```
 
 If a key leaks, revoke it right away. Rewriting history is not enough, because the key was already public.

@@ -2,9 +2,9 @@
 	"name": "academy-lab",
 	"version": "1.0.0",
 	"scripts": {
-		"lint": "biome check --error-on-warnings .",
-		"typecheck": "tsc --noEmit",
-		"test": "node --test \"**/*.test.ts\""
+		"lint": "biome check --error-on-warnings . && uv run --locked --directory 04-introduction-to-mcp ruff check && uv run --locked --directory 04-introduction-to-mcp ruff format --check",
+		"typecheck": "tsc --noEmit && uv run --locked --directory 04-introduction-to-mcp pyright",
+		"test": "node --test \"**/*.test.ts\" && uv run --locked --directory 04-introduction-to-mcp pytest"
 	},
 	"devEngines": {
 		"packageManager": {
