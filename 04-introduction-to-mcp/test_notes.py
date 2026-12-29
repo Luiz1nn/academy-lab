@@ -25,6 +25,10 @@ def test_maps_each_course_to_its_section() -> None:
     }
 
 
+def test_course_number_can_have_two_digits() -> None:
+    assert load_sections("## Course 10: Tenth") == {10: "## Course 10: Tenth"}
+
+
 def test_missing_course_is_not_in_the_result() -> None:
     assert load_sections(TWO_COURSES).get(9) is None
 
@@ -52,6 +56,8 @@ def test_another_heading_ends_the_section(heading: str) -> None:
         "````\n```\n## Course 9: x\n````",
         "```\n~~~\n## Course 9: x\n```",
         "```\n```md\n## Course 9: x\n```",
+        # A fence may be indented up to three spaces, as inside a list.
+        "   ```\n## Course 9: x\n   ```",
     ],
 )
 def test_heading_inside_a_code_block_is_text(block: str) -> None:

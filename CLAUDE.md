@@ -9,6 +9,7 @@ Public repo of exercises from the Anthropic Academy courses, in TypeScript and, 
 - Python uses uv, never pip: `uv add --directory <course folder> <package>`, and commit `uv.lock`.
 - The repo is public: never commit secrets. Local values go in `.env` (ignored); only `.env.example` is versioned.
 - Before a commit, `pnpm test`, `pnpm run lint` and `pnpm run typecheck` must exit 0. They cover both languages and need uv installed.
+- Run those three with no arguments: each chains several tools, so an argument reaches only the last one. For one test file use `node --test <file>` or `uv run --directory <course folder> pytest <file>`. To fix lint and format use `pnpm exec biome check --write .`, and `ruff check --fix` or `ruff format` through `uv run --directory <course folder>`.
 - A Stop hook runs the gates when a turn ends with uncommitted or unmerged changes; fix red gates, never weaken a test.
 - Do not rewrite history that is already on `origin`.
 
