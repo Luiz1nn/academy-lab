@@ -1,5 +1,6 @@
 import asyncio
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -173,7 +174,8 @@ def test_resources_are_listed_with_type_and_description() -> None:
             )
 
     resources, templates = asyncio.run(list_both())
-    [index] = resources.resources
+    # One resource per course follows the index.
+    index = resources.resources[0]
     [course] = templates.resource_templates
 
     assert (str(index.uri), index.mime_type) == ("notes://index", "application/json")
@@ -217,7 +219,7 @@ def test_missing_course_names_the_ones_that_exist(course: str) -> None:
     assert caught.value.message == f"no course {course!r}; existing courses: 1, 2"
 
 
-@pytest.mark.parametrize("uri", ["notes://index", "notes://1"])
+@pytest.mark.parametrize("uri", ["notes://index", "notes://1", "notes://9"])
 @pytest.mark.parametrize(
     ("text", "message"),
     [
@@ -237,3 +239,85 @@ def test_unreadable_notes_reach_the_client(
         read(uri)
 
     assert (caught.value.code, caught.value.message) == (-32603, message)
+
+
+def test_a_course_added_after_the_start_is_served_by_the_template(
+    notes_file: Path,
+) -> None:
+    notes_file.write_text("## Course 7: Seventh\n\nNew.\n", encoding="utf-8")
+
+    content = read("notes://7")
+
+    assert (content.mime_type, content.text) == (
+        "text/markdown",
+        "## Course 7: Seventh\n\nNew.",
+    )
+
+
+def server_with_notes(tmp_path: Path, notes: bytes | None) -> StdioServerParameters:
+    """Copy the server next to its own NOTES.md, so that its start reads that file."""
+    app = tmp_path / "app"
+    app.mkdir()
+    for name in ("server.py", "notes.py"):
+        shutil.copy(Path(server.__file__).with_name(name), app)
+    if notes is not None:
+        (tmp_path / "NOTES.md").write_bytes(notes)
+    return StdioServerParameters(command=sys.executable, args=[str(app / "server.py")])
+
+
+def test_each_course_is_listed_as_a_resource(tmp_path: Path, notes_file: Path) -> None:
+    started = server_with_notes(tmp_path, NOTES.encode())
+
+    async def call() -> tuple[ListResourcesResult, ReadResourceResult]:
+        async with Client(started) as client:
+            return await client.list_resources(), await client.read_resource(
+                "notes://2"
+            )
+
+    listed, result = asyncio.run(call())
+    _, *courses = listed.resources
+    [content] = result.contents
+
+    assert [str(r.uri) for r in listed.resources] == [
+        "notes://index",
+        "notes://1",
+        "notes://2",
+    ]
+    assert [(r.title, r.description, r.mime_type) for r in courses] == [
+        ("First", "Course 1: First", "text/markdown"),
+        ("Second", "Course 2: Second", "text/markdown"),
+    ]
+    assert isinstance(content, TextResourceContents)
+    # The same text the template's function returns.
+    assert content.text == server.course_notes("2")
+
+
+@pytest.mark.parametrize(
+    ("notes", "message"),
+    [
+        (None, "cannot read NOTES.md at the repository root"),
+        (b"\xff", "cannot read NOTES.md at the repository root"),
+        (b"## Course 1: a\n\n## Course 1: b\n", "course 1 has two sections"),
+    ],
+)
+def test_server_starts_without_course_resources_when_notes_are_unusable(
+    tmp_path: Path, notes: bytes | None, message: str
+) -> None:
+    started = server_with_notes(tmp_path, notes)
+
+    async def call() -> tuple[list[str], list[str], str]:
+        async with Client(started) as client:
+            resources = (await client.list_resources()).resources
+            templates = (await client.list_resource_templates()).resource_templates
+            try:
+                await client.read_resource("notes://index")
+                error = ""
+            except MCPError as caught:
+                error = caught.message
+            return (
+                [str(r.uri) for r in resources],
+                [t.uri_template for t in templates],
+                error,
+            )
+
+    assert asyncio.run(call()) == (["notes://index"], ["notes://{course}"], message)
