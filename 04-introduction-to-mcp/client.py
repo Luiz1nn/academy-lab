@@ -67,7 +67,9 @@ async def read_resource(uri: str) -> Any:
     if not isinstance(content, TextResourceContents):
         kind = content.mime_type or "unknown type"
         raise BinaryResourceError(f"{content.uri} is binary ({kind})")
-    if content.mime_type == "application/json":
+    # Parameters such as "; charset=utf-8" do not change the type.
+    media_type = (content.mime_type or "").partition(";")[0].strip().lower()
+    if media_type == "application/json":
         return json.loads(content.text)
     return content.text
 
@@ -140,7 +142,7 @@ def main() -> int:
         return asyncio.run(run(args))
     # A server error, a dead server or content read_resource cannot return.
     # The client's task groups nest the real error.
-    except* (MCPError, OSError, ValueError) as group:
+    except* (MCPError, OSError, BinaryResourceError, json.JSONDecodeError) as group:
         for error in leaves(group):
             print(f"error: {error}", file=sys.stderr)
     return 1

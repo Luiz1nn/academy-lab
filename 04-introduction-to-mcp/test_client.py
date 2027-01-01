@@ -12,7 +12,7 @@ import client
 
 CLIENT = Path(client.__file__)
 
-# What the notes server does not have: a binary resource and non-ASCII JSON.
+# What the notes server does not have: binary, broken JSON and MIME parameters.
 TEST_SERVER = """\
 from mcp.server.mcpserver import MCPServer
 
@@ -27,6 +27,16 @@ def pdf() -> bytes:
 @mcp.resource("test://json", mime_type="application/json")
 def accents() -> dict[str, str]:
     return {"title": "ação"}
+
+
+@mcp.resource("test://charset", mime_type="Application/JSON; charset=utf-8")
+def with_charset() -> dict[str, str]:
+    return {"title": "ação"}
+
+
+@mcp.resource("test://broken", mime_type="application/json")
+def broken() -> str:
+    return "{"
 
 
 mcp.run()
@@ -160,13 +170,35 @@ def test_read_binary_resource_is_an_error(
     )
 
 
+@pytest.mark.parametrize("uri", ["test://json", "test://charset"])
 def test_read_keeps_non_ascii_json(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
+    uri: str,
 ) -> None:
-    assert run_against_test_server(monkeypatch, tmp_path, "test://json") == 0
+    assert run_against_test_server(monkeypatch, tmp_path, uri) == 0
     assert capsys.readouterr().out == '{\n  "title": "ação"\n}\n'
+
+
+def test_read_broken_json_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    assert run_against_test_server(monkeypatch, tmp_path, "test://broken") == 1
+    assert capsys.readouterr().err.startswith("error: Expecting property name")
+
+
+def test_a_bug_in_the_client_is_not_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def bug(uri: str) -> str:
+        raise ValueError("bug")
+
+    monkeypatch.setattr(client, "read_resource", bug)
+    monkeypatch.setattr(sys, "argv", ["client.py", "read", "notes://1"])
+
+    with pytest.raises(ValueError, match="bug"):
+        client.main()
 
 
 def test_works_from_another_folder(tmp_path: Path) -> None:
