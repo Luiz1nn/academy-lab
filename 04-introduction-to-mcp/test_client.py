@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import subprocess
 import sys
@@ -6,11 +7,30 @@ from pathlib import Path
 
 import pytest
 from mcp import Client, StdioServerParameters
-from mcp.types import BlobResourceContents, ReadResourceResult
 
 import client
 
 CLIENT = Path(client.__file__)
+
+# What the notes server does not have: a binary resource and non-ASCII JSON.
+TEST_SERVER = """\
+from mcp.server.mcpserver import MCPServer
+
+mcp = MCPServer("test-server")
+
+
+@mcp.resource("test://pdf", mime_type="application/pdf")
+def pdf() -> bytes:
+    return b"%PDF-1.4"
+
+
+@mcp.resource("test://json", mime_type="application/json")
+def accents() -> dict[str, str]:
+    return {"title": "ação"}
+
+
+mcp.run()
+"""
 
 
 def run(*args: str, cwd: Path = CLIENT.parent) -> subprocess.CompletedProcess[str]:
@@ -71,22 +91,41 @@ def test_malformed_argument_is_a_usage_error(argument: str) -> None:
     assert "Traceback" not in done.stderr
 
 
-def test_resources_shows_resources_and_templates() -> None:
+def test_resources_are_listed_apart_from_templates() -> None:
     done = run("resources")
 
     assert done.returncode == 0
-    assert done.stdout.startswith("notes://index\n  The number and title")
-    assert "\nnotes://{course}\n  The user's notes on one course" in done.stdout
+    resources, templates = done.stdout.split("\n\nTemplates:\n")
+    assert resources.startswith("Resources:\nnotes://index\n  The number and title")
+    assert "notes://{course}" not in resources
+    assert templates.startswith("notes://{course}\n  The user's notes on one course")
 
 
-@pytest.mark.parametrize(
-    ("uri", "start"), [("notes://index", "["), ("notes://2", "## Course 2")]
-)
-def test_read_prints_the_text(uri: str, start: str) -> None:
-    done = run("read", uri)
+def test_index_is_read_as_an_object() -> None:
+    index = asyncio.run(client.read_resource("notes://index"))
+
+    assert index[0] == {"course": 1, "title": "Claude Code in Action"}
+
+
+def test_course_is_read_as_text() -> None:
+    text = asyncio.run(client.read_resource("notes://3"))
+
+    assert text.startswith("## Course 3")
+
+
+def test_read_prints_json_indented() -> None:
+    done = run("read", "notes://index")
 
     assert done.returncode == 0
-    assert done.stdout.startswith(start)
+    assert done.stdout.startswith('[\n  {\n    "course": 1,')
+    assert json.loads(done.stdout)[0]["title"] == "Claude Code in Action"
+
+
+def test_read_prints_text_as_it_is() -> None:
+    done = run("read", "notes://3")
+
+    assert done.returncode == 0
+    assert done.stdout.startswith("## Course 3")
 
 
 def test_read_unknown_course_goes_to_stderr() -> None:
@@ -98,24 +137,36 @@ def test_read_unknown_course_goes_to_stderr() -> None:
     assert "Traceback" not in done.stderr
 
 
+def run_against_test_server(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, uri: str
+) -> int:
+    script = tmp_path / "server.py"
+    script.write_text(TEST_SERVER, encoding="utf-8")
+    server = StdioServerParameters(command=sys.executable, args=[str(script)])
+    monkeypatch.setattr(client, "SERVER", server)
+    monkeypatch.setattr(sys, "argv", ["client.py", "read", uri])
+    return client.main()
+
+
 def test_read_binary_resource_is_an_error(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
-    pdf = BlobResourceContents(
-        uri="notes://pdf", mime_type="application/pdf", blob="JVBERg=="
-    )
-
-    async def read(uri: str) -> ReadResourceResult:
-        return ReadResourceResult(contents=[pdf])
-
-    monkeypatch.setattr(client, "read_resource", read)
-    monkeypatch.setattr(sys, "argv", ["client.py", "read", "notes://pdf"])
-
-    assert client.main() == 1
+    assert run_against_test_server(monkeypatch, tmp_path, "test://pdf") == 1
     assert capsys.readouterr() == (
         "",
-        "error: notes://pdf is binary (application/pdf)\n",
+        "error: test://pdf is binary (application/pdf)\n",
     )
+
+
+def test_read_keeps_non_ascii_json(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    assert run_against_test_server(monkeypatch, tmp_path, "test://json") == 0
+    assert capsys.readouterr().out == '{\n  "title": "ação"\n}\n'
 
 
 def test_works_from_another_folder(tmp_path: Path) -> None:
