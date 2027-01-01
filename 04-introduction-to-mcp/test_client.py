@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from mcp import Client, StdioServerParameters
+from mcp.types import BlobResourceContents, ReadResourceResult
 
 import client
 
@@ -68,6 +69,53 @@ def test_malformed_argument_is_a_usage_error(argument: str) -> None:
     assert done.returncode == 2
     assert f"expected key=value, got {argument!r}" in done.stderr
     assert "Traceback" not in done.stderr
+
+
+def test_resources_shows_resources_and_templates() -> None:
+    done = run("resources")
+
+    assert done.returncode == 0
+    assert done.stdout.startswith("notes://index\n  The number and title")
+    assert "\nnotes://{course}\n  The user's notes on one course" in done.stdout
+
+
+@pytest.mark.parametrize(
+    ("uri", "start"), [("notes://index", "["), ("notes://2", "## Course 2")]
+)
+def test_read_prints_the_text(uri: str, start: str) -> None:
+    done = run("read", uri)
+
+    assert done.returncode == 0
+    assert done.stdout.startswith(start)
+
+
+def test_read_unknown_course_goes_to_stderr() -> None:
+    done = run("read", "notes://99")
+
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert "no course '99'" in done.stderr
+    assert "Traceback" not in done.stderr
+
+
+def test_read_binary_resource_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pdf = BlobResourceContents(
+        uri="notes://pdf", mime_type="application/pdf", blob="JVBERg=="
+    )
+
+    async def read(uri: str) -> ReadResourceResult:
+        return ReadResourceResult(contents=[pdf])
+
+    monkeypatch.setattr(client, "read_resource", read)
+    monkeypatch.setattr(sys, "argv", ["client.py", "read", "notes://pdf"])
+
+    assert client.main() == 1
+    assert capsys.readouterr() == (
+        "",
+        "error: notes://pdf is binary (application/pdf)\n",
+    )
 
 
 def test_works_from_another_folder(tmp_path: Path) -> None:

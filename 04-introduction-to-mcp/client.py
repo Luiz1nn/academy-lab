@@ -10,7 +10,15 @@ from pathlib import Path
 from typing import Any, cast
 
 from mcp import Client, MCPError, StdioServerParameters
-from mcp.types import CallToolResult, TextContent, Tool
+from mcp.types import (
+    CallToolResult,
+    ReadResourceResult,
+    Resource,
+    ResourceTemplate,
+    TextContent,
+    TextResourceContents,
+    Tool,
+)
 
 # This interpreter already has the server's dependencies, and a path anchored to this
 # file works from any folder.
@@ -32,6 +40,25 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> CallToolResult:
         return await client.call_tool(name, arguments)
 
 
+async def list_resources() -> tuple[list[Resource], list[ResourceTemplate]]:
+    """Start the server, return its resources and templates and stop it."""
+    async with Client(SERVER) as client:
+        # shortcut: first page only, as in list_tools.
+        resources = (await client.list_resources()).resources
+        templates = (await client.list_resource_templates()).resource_templates
+        return resources, templates
+
+
+async def read_resource(uri: str) -> ReadResourceResult:
+    """Start the server, read one resource and stop it."""
+    async with Client(SERVER) as client:
+        return await client.read_resource(uri)
+
+
+def print_entry(name: str, description: str | None) -> None:
+    print(f"{name}\n{textwrap.indent(inspect.cleandoc(description or ''), '  ')}")
+
+
 def key_value(text: str) -> tuple[str, str]:
     key, separator, value = text.partition("=")
     if not key or not separator:
@@ -46,14 +73,34 @@ def parse_args() -> argparse.Namespace:
     call = commands.add_parser("call", help="call a tool and print its text")
     call.add_argument("tool")
     call.add_argument("arguments", nargs="*", type=key_value, metavar="key=value")
+    commands.add_parser("resources", help="show each resource and template")
+    read = commands.add_parser("read", help="read a resource and print its text")
+    read.add_argument("uri")
     return parser.parse_args()
 
 
 async def run(args: argparse.Namespace) -> int:
     if args.command == "list":
         for tool in await list_tools():
-            description = inspect.cleandoc(tool.description or "")
-            print(f"{tool.name}\n{textwrap.indent(description, '  ')}")
+            print_entry(tool.name, tool.description)
+        return 0
+
+    if args.command == "resources":
+        resources, templates = await list_resources()
+        for resource in resources:
+            print_entry(resource.uri, resource.description)
+        for template in templates:
+            print_entry(template.uri_template, template.description)
+        return 0
+
+    if args.command == "read":
+        for content in (await read_resource(args.uri)).contents:
+            # The other kind is a blob: base64 with no text, e.g. a PDF.
+            if not isinstance(content, TextResourceContents):
+                kind = content.mime_type or "unknown type"
+                print(f"error: {content.uri} is binary ({kind})", file=sys.stderr)
+                return 1
+            print(content.text)
         return 0
 
     result = await call_tool(args.tool, dict(args.arguments))
