@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import inspect
+import json
 import sys
 import textwrap
 from collections.abc import Iterator
@@ -10,13 +11,24 @@ from pathlib import Path
 from typing import Any, cast
 
 from mcp import Client, MCPError, StdioServerParameters
-from mcp.types import CallToolResult, TextContent, Tool
+from mcp.types import (
+    CallToolResult,
+    Resource,
+    ResourceTemplate,
+    TextContent,
+    TextResourceContents,
+    Tool,
+)
 
 # This interpreter already has the server's dependencies, and a path anchored to this
 # file works from any folder.
 SERVER = StdioServerParameters(
     command=sys.executable, args=[str(Path(__file__).resolve().with_name("server.py"))]
 )
+
+
+class BinaryResourceError(ValueError):
+    """A resource with bytes instead of text. The message is safe to print."""
 
 
 async def list_tools() -> list[Tool]:
@@ -30,6 +42,38 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> CallToolResult:
     """Start the server, call one tool and stop it."""
     async with Client(SERVER) as client:
         return await client.call_tool(name, arguments)
+
+
+async def list_resources() -> tuple[list[Resource], list[ResourceTemplate]]:
+    """Start the server, return its resources and templates and stop it."""
+    async with Client(SERVER) as client:
+        # shortcut: first page only, as in list_tools.
+        resources = (await client.list_resources()).resources
+        templates = (await client.list_resource_templates()).resource_templates
+        return resources, templates
+
+
+async def read_resource(uri: str) -> Any:
+    """Start the server, read one resource and stop it.
+
+    JSON comes back as a Python object and other text as str.
+    Binary raises BinaryResourceError.
+    """
+    async with Client(SERVER) as client:
+        result = await client.read_resource(uri)
+    # shortcut: first content only, as in the lesson; loop if a server ever sends more.
+    content = result.contents[0]
+    # The other kind is a blob: base64 with no text, e.g. a PDF.
+    if not isinstance(content, TextResourceContents):
+        kind = content.mime_type or "unknown type"
+        raise BinaryResourceError(f"{content.uri} is binary ({kind})")
+    if content.mime_type == "application/json":
+        return json.loads(content.text)
+    return content.text
+
+
+def print_entry(name: str, description: str | None) -> None:
+    print(f"{name}\n{textwrap.indent(inspect.cleandoc(description or ''), '  ')}")
 
 
 def key_value(text: str) -> tuple[str, str]:
@@ -46,14 +90,33 @@ def parse_args() -> argparse.Namespace:
     call = commands.add_parser("call", help="call a tool and print its text")
     call.add_argument("tool")
     call.add_argument("arguments", nargs="*", type=key_value, metavar="key=value")
+    commands.add_parser("resources", help="show each resource and template")
+    read = commands.add_parser("read", help="read a resource and print its text")
+    read.add_argument("uri")
     return parser.parse_args()
 
 
 async def run(args: argparse.Namespace) -> int:
     if args.command == "list":
         for tool in await list_tools():
-            description = inspect.cleandoc(tool.description or "")
-            print(f"{tool.name}\n{textwrap.indent(description, '  ')}")
+            print_entry(tool.name, tool.description)
+        return 0
+
+    if args.command == "resources":
+        resources, templates = await list_resources()
+        print("Resources:")
+        for resource in resources:
+            print_entry(resource.uri, resource.description)
+        print("\nTemplates:")
+        for template in templates:
+            print_entry(template.uri_template, template.description)
+        return 0
+
+    if args.command == "read":
+        value = await read_resource(args.uri)
+        if not isinstance(value, str):
+            value = json.dumps(value, indent=2, ensure_ascii=False)
+        print(value)
         return 0
 
     result = await call_tool(args.tool, dict(args.arguments))
@@ -75,8 +138,9 @@ def main() -> int:
     args = parse_args()
     try:
         return asyncio.run(run(args))
-    # A dead or missing server. The client's task groups nest the real error.
-    except* (MCPError, OSError) as group:
+    # A server error, a dead server or content read_resource cannot return.
+    # The client's task groups nest the real error.
+    except* (MCPError, OSError, ValueError) as group:
         for error in leaves(group):
             print(f"error: {error}", file=sys.stderr)
     return 1
