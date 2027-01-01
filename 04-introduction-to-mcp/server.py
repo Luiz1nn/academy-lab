@@ -31,8 +31,17 @@ def search_notes(
     wanted = term.strip().casefold()
     if not wanted:
         raise ToolError("term is empty; pass one keyword, e.g. hook")
+    # Drop a plural ending. The result is a prefix of the term, so no line is lost.
+    # shortcut: "-ies" and three-letter plurals (PRs) stay; stem them if that bites.
+    if len(wanted) > 3 and wanted.endswith("s") and not wanted.endswith("ss"):
+        es = wanted.endswith(("ches", "shes", "sses", "xes"))
+        wanted = wanted[:-2] if es else wanted[:-1]
 
-    text = NOTES.read_text(encoding="utf-8")
+    try:
+        text = NOTES.read_text(encoding="utf-8")
+    except OSError as error:
+        # No path in the message: it would show the user's folders to the model.
+        raise ToolError("cannot read NOTES.md at the repository root") from error
     try:
         sections = load_sections(text)
     except ValueError as error:

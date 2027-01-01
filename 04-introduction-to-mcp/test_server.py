@@ -51,10 +51,45 @@ def search(term: str, target: MCPServer | StdioServerParameters = server.mcp) ->
 
 
 @pytest.mark.usefixtures("notes_file")
-def test_returns_each_matching_line_with_its_course() -> None:
-    assert search(" HOOK ") == (
+@pytest.mark.parametrize("term", [" HOOK ", "hooks"])
+def test_returns_each_matching_line_with_its_course(term: str) -> None:
+    assert search(term) == (
         "[Course 1: First, Summary]\nA Hook runs on every edit.\n\n"
         "[Course 2: Second, Answers]\nRegister the hook in the plugin."
+    )
+
+
+@pytest.mark.parametrize(
+    ("term", "found"),
+    [
+        ("matches", ["One match.", "Two matches."]),
+        ("caches", ["A cache."]),
+        # Too short or ending in "ss": cutting these would match unrelated words.
+        ("aws", ["On AWS."]),
+        ("miss", ["A miss."]),
+    ],
+)
+def test_plural_ending_is_dropped_only_when_safe(
+    notes_file: Path, term: str, found: list[str]
+) -> None:
+    lines = "One match. Two matches. A cache. On AWS. A law. A miss. A mistake."
+    body = "\n".join(f"{line}." for line in lines.rstrip(".").split(". "))
+    notes_file.write_text(f"## Course 1: a\n\n{body}\n", encoding="utf-8")
+
+    assert search(term) == "\n\n".join(f"[Course 1: a]\n{line}" for line in found)
+
+
+@pytest.mark.usefixtures("notes_file")
+def test_subsection_does_not_carry_over_to_the_next_course() -> None:
+    assert search("Second") == "[Course 2: Second]\n## Course 2: Second"
+
+
+def test_missing_notes_file_reaches_the_model(notes_file: Path) -> None:
+    notes_file.unlink()
+
+    assert search("hook") == (
+        "ERROR Error executing tool search_notes: "
+        "cannot read NOTES.md at the repository root"
     )
 
 
