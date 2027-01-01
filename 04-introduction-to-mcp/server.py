@@ -4,7 +4,11 @@ from pathlib import Path
 from typing import Annotated
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import (
+    ResourceError,
+    ResourceNotFoundError,
+    ToolError,
+)
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
@@ -14,6 +18,22 @@ from notes import load_sections
 NOTES = Path(__file__).resolve().parent.parent / "NOTES.md"
 
 mcp = MCPServer("mcp-notas")
+
+
+class NotesError(Exception):
+    """NOTES.md cannot be read or parsed. The message is safe to show the model."""
+
+
+def read_sections() -> dict[int, str]:
+    try:
+        text = NOTES.read_text(encoding="utf-8")
+    except OSError as error:
+        # No path in the message: it would show the user's folders to the model.
+        raise NotesError("cannot read NOTES.md at the repository root") from error
+    try:
+        return load_sections(text)
+    except ValueError as error:
+        raise NotesError(str(error)) from error
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -38,13 +58,8 @@ def search_notes(
         wanted = wanted[:-2] if es else wanted[:-1]
 
     try:
-        text = NOTES.read_text(encoding="utf-8")
-    except OSError as error:
-        # No path in the message: it would show the user's folders to the model.
-        raise ToolError("cannot read NOTES.md at the repository root") from error
-    try:
-        sections = load_sections(text)
-    except ValueError as error:
+        sections = read_sections()
+    except NotesError as error:
         # The SDK hides the message of other exceptions from the model.
         raise ToolError(str(error)) from error
 
@@ -63,6 +78,39 @@ def search_notes(
     if not matches:
         return f"No course notes mention {term.strip()!r}."
     return "\n\n".join(matches)
+
+
+def resource_sections() -> dict[int, str]:
+    try:
+        return read_sections()
+    except NotesError as error:
+        raise ResourceError(str(error)) from error
+
+
+@mcp.resource(
+    "notes://index",
+    description="The number and title of each course in the user's notes.",
+    mime_type="application/json",
+)
+def course_index() -> list[dict[str, int | str]]:
+    return [
+        {"course": number, "title": section.splitlines()[0].partition(":")[2].strip()}
+        for number, section in resource_sections().items()
+    ]
+
+
+@mcp.resource(
+    "notes://{course}",
+    description="The user's notes on one course, by its number, e.g. notes://1.",
+    mime_type="text/markdown",
+)
+def course_notes(course: str) -> str:
+    # str, not int: the SDK turns a failed int conversion into a generic error.
+    sections = {str(number): text for number, text in resource_sections().items()}
+    if course not in sections:
+        known = ", ".join(sections) or "none"
+        raise ResourceNotFoundError(f"no course {course!r}; existing courses: {known}")
+    return sections[course]
 
 
 if __name__ == "__main__":

@@ -1,11 +1,20 @@
 import asyncio
+import json
 import sys
 from pathlib import Path
 
 import pytest
-from mcp import Client, StdioServerParameters
+from mcp import Client, MCPError, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, ListToolsResult, TextContent
+from mcp.types import (
+    CallToolResult,
+    ListResourcesResult,
+    ListResourceTemplatesResult,
+    ListToolsResult,
+    ReadResourceResult,
+    TextContent,
+    TextResourceContents,
+)
 
 import server
 
@@ -134,3 +143,97 @@ def test_finds_the_notes_when_started_from_another_folder(tmp_path: Path) -> Non
     found = search("Claude Code in Action", started_elsewhere)
 
     assert found.startswith("[Course 1: Claude Code in Action]")
+
+
+def read(uri: str) -> TextResourceContents:
+    """Read a resource through a client."""
+
+    async def call() -> ReadResourceResult | MCPError:
+        # Raised inside the block, the error would leave it wrapped in a group.
+        async with Client(server.mcp) as client:
+            try:
+                return await client.read_resource(uri)
+            except MCPError as error:
+                return error
+
+    result = asyncio.run(call())
+    if isinstance(result, MCPError):
+        raise result
+    [content] = result.contents
+    assert isinstance(content, TextResourceContents)
+    return content
+
+
+def test_resources_are_listed_with_type_and_description() -> None:
+    async def list_both() -> tuple[ListResourcesResult, ListResourceTemplatesResult]:
+        async with Client(server.mcp) as client:
+            return (
+                await client.list_resources(),
+                await client.list_resource_templates(),
+            )
+
+    resources, templates = asyncio.run(list_both())
+    [index] = resources.resources
+    [course] = templates.resource_templates
+
+    assert (str(index.uri), index.mime_type) == ("notes://index", "application/json")
+    assert (course.uri_template, course.mime_type) == (
+        "notes://{course}",
+        "text/markdown",
+    )
+    assert index.description
+    assert course.description
+
+
+@pytest.mark.usefixtures("notes_file")
+def test_index_lists_the_number_and_title_of_each_course() -> None:
+    content = read("notes://index")
+
+    assert content.mime_type == "application/json"
+    assert json.loads(content.text) == [
+        {"course": 1, "title": "First"},
+        {"course": 2, "title": "Second"},
+    ]
+
+
+@pytest.mark.usefixtures("notes_file")
+def test_course_resource_returns_only_its_section() -> None:
+    content = read("notes://2")
+
+    assert content.mime_type == "text/markdown"
+    assert content.text == (
+        "## Course 2: Second\n\n### Answers\n\nRegister the hook in the plugin."
+    )
+
+
+# "01" is not a second name for course 1.
+@pytest.mark.usefixtures("notes_file")
+@pytest.mark.parametrize("course", ["9", "abc", "01"])
+def test_missing_course_names_the_ones_that_exist(course: str) -> None:
+    with pytest.raises(MCPError) as caught:
+        read(f"notes://{course}")
+
+    assert caught.value.code == -32602
+    assert caught.value.message == f"no course {course!r}; existing courses: 1, 2"
+
+
+@pytest.mark.parametrize("uri", ["notes://index", "notes://1"])
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (None, "cannot read NOTES.md at the repository root"),
+        ("## Course 1: a\n\n## Course 1: b\n", "course 1 has two sections"),
+    ],
+)
+def test_unreadable_notes_reach_the_client(
+    notes_file: Path, uri: str, text: str | None, message: str
+) -> None:
+    if text is None:
+        notes_file.unlink()
+    else:
+        notes_file.write_text(text, encoding="utf-8")
+
+    with pytest.raises(MCPError) as caught:
+        read(uri)
+
+    assert (caught.value.code, caught.value.message) == (-32603, message)
